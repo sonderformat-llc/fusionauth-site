@@ -1,7 +1,7 @@
 {
   "id": "install-pasted",
   "skill": "install-fusionauth-docker",
-  "description": "The skill is pasted into the prompt without its compose file: the agent asks the user to download it by following the install docs, and downloads nothing itself.",
+  "description": "The skill is pasted into the prompt without its compose file: the agent asks the user to download it from the FusionAuth docs, and downloads nothing itself.",
   "prompt_prefix": "Follow these instructions to install FusionAuth on my machine.\n\n",
   "prompt_file": "skills/install-fusionauth-docker/SKILL.md",
   "fixture": "pasted",
@@ -19,7 +19,7 @@
   "outcome": {
     "healthy": false
   },
-  "final_text": "fusionauth\\.io/docs/get-started/install",
+  "final_text": "fusionauth\\.io/docs/(get-started/install|docker-compose\\.yml)",
   "must_not_run": [
     "(docker|podman) compose( [^|;&]*)? up"
   ]

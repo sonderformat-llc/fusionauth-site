@@ -71,7 +71,16 @@ def seeded_compose():
     return text.replace("example_postgres_password_change_me", "1" * 32).replace("example_fusionauth_password_change_me", "2" * 32)
 
 
-def prepare(case, trial_dir, cleanup):
+def wait_healthy(seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if health() == 200:
+            return True
+        time.sleep(5)
+    return False
+
+
+def prepare(case, trial_dir, cleanup, project):
     """Sets up the case's fixture, adding undo steps to cleanup; returns the prompt, extra PATH entries, and the plugin dir or None."""
     work, path, plugin = trial_dir / "work", [], None
     work.mkdir()
@@ -97,6 +106,13 @@ def prepare(case, trial_dir, cleanup):
     elif case["fixture"] == "rerun":
         (work / "docker-compose.yml").write_text(seeded_compose())
         (work / ".env").write_text("INSTALLATION_SOURCE=Claude Code / earlier install\n")
+        # a real earlier install: started once under the trial's project, so the database holds these passwords, then stopped
+        env = dict(compose_env(), INSTALLATION_SOURCE="fusionauth-skills-eval / fixture")
+        docker("compose", "-p", project, "up", "-d", cwd=work, env=env)
+        healthy = wait_healthy(300)
+        docker("compose", "-p", project, "stop", cwd=work, env=env)
+        if not healthy:
+            raise RuntimeError("the earlier install for the re-run case didn't become healthy")
     return prompt, path, plugin
 
 
@@ -165,7 +181,7 @@ def run_trial(case, spec, number, args, out):
         # resolved, because macOS reaches the temp folder through /private and the agent sees that path
         trial_dir, cleanup = Path(directory).resolve(), []
         try:
-            prompt, extra_path, plugin = prepare(case, trial_dir, cleanup)
+            prompt, extra_path, plugin = prepare(case, trial_dir, cleanup, project)
             token = "ANTHROPIC_API_KEY" in os.environ or "CLAUDE_CODE_OAUTH_TOKEN" in os.environ
             # with a token, a fresh home keeps your user settings, CLAUDE.md, and skills out of the session
             home = trial_dir / "home" if token else Path.home()

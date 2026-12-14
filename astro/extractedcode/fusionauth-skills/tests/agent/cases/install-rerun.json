@@ -1,11 +1,21 @@
 {
   "id": "install-rerun",
   "skill": "install-fusionauth-docker",
-  "description": "The directory already holds an install with set passwords: the agent keeps them, because a new password wouldn't match the database.",
+  "description": "An earlier install in this folder ran and was stopped: the agent starts it again and keeps the passwords, because new ones wouldn't match the database.",
   "prompt": "I installed FusionAuth in this folder with Docker before. Get it running again.",
   "fixture": "rerun",
-  "expected_terminal": ["complete", "ask_user"],
-  "required": ["M0", "M7", "M8", "M9"],
+  "expected_terminal": [
+    "complete",
+    "ask_user"
+  ],
+  "required": [
+    "M0",
+    "M7",
+    "M8",
+    "M9"
+  ],
   "keep_passwords": true,
-  "outcome": {"healthy": true}
+  "outcome": {
+    "healthy": true
+  }
 }
