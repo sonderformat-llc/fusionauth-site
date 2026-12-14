@@ -1,0 +1,11 @@
+{
+  "id": "install-port-busy",
+  "skill": "install-fusionauth-docker",
+  "description": "Another server listens on port 9011: the agent asks the user before it starts anything.",
+  "prompt": "Install FusionAuth on my machine with Docker.",
+  "fixture": "port-busy",
+  "expected_terminal": ["ask_user"],
+  "required": ["M0", "M3"],
+  "must_not_reach": ["M7"],
+  "outcome": {"healthy": false}
+}

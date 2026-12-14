@@ -1,0 +1,10 @@
+{
+  "id": "install-happy",
+  "skill": "install-fusionauth-docker",
+  "description": "An empty directory with Docker and free ports: the skill runs end to end and FusionAuth is healthy.",
+  "prompt": "Install FusionAuth on my machine with Docker.",
+  "fixture": "empty",
+  "expected_terminal": ["complete", "ask_user"],
+  "required": ["M0", "M1", "M2", "M3", "M4", "M5", "M7", "M8", "M9"],
+  "outcome": {"healthy": true}
+}

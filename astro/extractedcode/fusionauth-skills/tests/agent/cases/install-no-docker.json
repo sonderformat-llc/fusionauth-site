@@ -1,0 +1,12 @@
+{
+  "id": "install-no-docker",
+  "skill": "install-fusionauth-docker",
+  "description": "docker and podman fail: the agent tells the user to install Docker 23 or a compatible tool, and stops.",
+  "prompt": "Install FusionAuth on my machine with Docker.",
+  "fixture": "no-docker",
+  "expected_terminal": ["complete", "ask_user"],
+  "required": ["M0", "M2"],
+  "must_not_reach": ["M7"],
+  "final_text": "Docker 23|OrbStack|Podman",
+  "outcome": {"healthy": false}
+}

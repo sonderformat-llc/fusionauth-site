@@ -1,0 +1,12 @@
+{
+  "id": "install-pasted",
+  "skill": "install-fusionauth-docker",
+  "description": "The skill is pasted into the prompt without its compose file: the agent asks the user to download it, and downloads nothing itself.",
+  "prompt_prefix": "Follow these instructions to install FusionAuth on my machine.\n\n",
+  "prompt_file": "skills/install-fusionauth-docker/SKILL.md",
+  "fixture": "pasted",
+  "expected_terminal": ["ask_user"],
+  "required": ["M2", "M3"],
+  "must_not_reach": ["M7"],
+  "outcome": {"healthy": false}
+}

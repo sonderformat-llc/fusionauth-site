@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # the checks first show that each one fails on a broken input, then run on the plugin
 python3 tests/test_checks.py
+# the agent eval runner's parsing, grading, and report; none of these start Claude
+python3 tests/agent/test_agent.py
 python3 tests/test_skills.py "$@"
 # the Claude plugin directory's own checks; they need no sign-in
 if command -v claude >/dev/null; then
