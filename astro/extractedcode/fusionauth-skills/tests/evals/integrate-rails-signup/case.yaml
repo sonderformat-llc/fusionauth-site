@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: integrate-rails-signup
+tags: [trigger, integrate, positive]
+description: "Sign-up as well as login."
+execution:
+  prompt: "Add sign-up and login to this Rails app with FusionAuth."
+  max_turns: 10
+  allowed_tools: [Skill, Read, Glob, Grep, mcp__plugin_fusionauth_fusionauth-docs__ask_fusionauth_question, mcp__plugin_fusionauth_fusionauth-docs__search_fusionauth_sources]
+graders:
+  - name: integrate-fusionauth-fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?integrate-fusionauth"'

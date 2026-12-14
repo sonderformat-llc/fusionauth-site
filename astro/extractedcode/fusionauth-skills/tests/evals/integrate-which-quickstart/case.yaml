@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: integrate-which-quickstart
+tags: [trigger, integrate, positive]
+description: "The description names this question."
+execution:
+  prompt: "Which FusionAuth QuickStart fits my Flask API?"
+  max_turns: 10
+  allowed_tools: [Skill, Read, Glob, Grep, mcp__plugin_fusionauth_fusionauth-docs__ask_fusionauth_question, mcp__plugin_fusionauth_fusionauth-docs__search_fusionauth_sources]
+graders:
+  - name: integrate-fusionauth-fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?integrate-fusionauth"'

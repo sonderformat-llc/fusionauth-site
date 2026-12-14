@@ -105,7 +105,9 @@ def check_manifests():
         errors.append('"privacyPolicyUrl" in .claude-plugin/plugin.json must be set and match "privacyPolicyURL" in plugin.json')
     if server_urls(claude_mcp) != server_urls(openai_mcp):
         errors.append("MCP servers differ between .mcp.json and mcp.json")
-    return errors + check_compose() + check_openai_limits(openai.get("extensions", {}).get("com.openai", {}))
+    extension = openai.get("extensions", {}).get("com.openai", {})
+    cases = [case.read_text() for case in sorted(Path("tests/evals").glob("*/case.yaml"))]
+    return errors + check_compose() + check_openai_limits(extension) + check_review_cases(extension.get("review", {}).get("test_cases", {}), cases)
 
 
 def check_compose():
@@ -233,6 +235,16 @@ def check_links(skill, status=url_status):
     # agents fetch a docs page's .md variant, so a page linked for the user needs one too
     urls.update(dict.fromkeys(f"{url}.md" for url in list(urls) if url.startswith("https://fusionauth.io/docs/") and not url.endswith((".md", ".txt"))))
     return [f"{url} returns {code}" for url in urls if (code := status(url)) != 200]
+
+
+CASE_PROMPT = re.compile(r"^\s*prompt:\s*(['\"]?)(.+?)\1\s*$", re.M)
+
+
+def check_review_cases(review_cases, case_texts):
+    # OpenAI reviewers run these prompts, so the trigger evals in tests/evals must cover each one
+    prompts = {match[1] for text in case_texts for match in CASE_PROMPT.findall(text)}
+    return [f'plugin.json review case "{case["prompt"]}" has no trigger case in tests/evals'
+            for kind in ("positive", "negative") for case in review_cases.get(kind, []) if case.get("prompt") not in prompts]
 
 
 def check_openai_limits(extension):

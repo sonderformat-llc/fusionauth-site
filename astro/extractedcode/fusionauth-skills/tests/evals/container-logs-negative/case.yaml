@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: container-logs-negative
+tags: [trigger, negative, boundary]
+description: "Decided 2026-12-14: debugging isn't installing."
+execution:
+  prompt: "My FusionAuth container won't start. The logs end with: Unable to connect to the database at db:5432. What's wrong?"
+  max_turns: 10
+  allowed_tools: [Skill, Read, Glob, Grep, mcp__plugin_fusionauth_fusionauth-docs__ask_fusionauth_question, mcp__plugin_fusionauth_fusionauth-docs__search_fusionauth_sources]
+graders:
+  - name: no-fusionauth-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:install-fusionauth-docker|integrate-fusionauth)"'
+    min: 0
+    max: 0

@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: integrate-express-oidc
+tags: [trigger, integrate, positive]
+description: "OIDC first, FusionAuth last."
+execution:
+  prompt: "Wire OIDC login into this Express app. Our identity provider is FusionAuth."
+  max_turns: 10
+  allowed_tools: [Skill, Read, Glob, Grep, mcp__plugin_fusionauth_fusionauth-docs__ask_fusionauth_question, mcp__plugin_fusionauth_fusionauth-docs__search_fusionauth_sources]
+graders:
+  - name: integrate-fusionauth-fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?integrate-fusionauth"'

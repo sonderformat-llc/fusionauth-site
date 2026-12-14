@@ -1,0 +1,71 @@
+name: Skill trigger evals
+
+# each run is about 60 Claude sessions and costs about $3, so it runs on request instead of on every push
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model for the agent under test
+        default: claude-sonnet-5-5
+      runs:
+        description: Runs per case
+        default: '3'
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trigger-evals:
+    name: Run skill trigger evals
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-skill-evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Skip without an API key
+        if: env.ANTHROPIC_API_KEY == ''
+        # fork PRs get no secrets, and the repository needs an ANTHROPIC_API_KEY secret before the first run
+        run: echo "::notice::No ANTHROPIC_API_KEY secret, so the skill trigger evals didn't run."
+
+      - uses: actions/checkout@v7
+        if: env.ANTHROPIC_API_KEY != ''
+
+      - uses: actions/setup-node@v7
+        if: env.ANTHROPIC_API_KEY != ''
+        with:
+          node-version: '24'
+
+      # pinned, so a new Claude Code release can't change the results between runs
+      - name: Install Claude Code
+        if: env.ANTHROPIC_API_KEY != ''
+        run: npm install -g @anthropic-ai/claude-code@2.1.346
+
+      - name: Run trigger evals
+        if: env.ANTHROPIC_API_KEY != ''
+        working-directory: astro/extractedcode/fusionauth-skills
+        env:
+          EVAL_MODEL: ${{ inputs.model }}
+          EVAL_RUNS: ${{ inputs.runs }}
+        run: bash tests/evals/run.sh --json tests/evals/results/results.json
+
+      - name: Summarize results
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        working-directory: astro/extractedcode/fusionauth-skills/tests/evals/results
+        run: |
+          [ -f results.json ] || exit 0
+          {
+            jq -r '"Cost $\(.costUsd * 100 | round / 100), \(.aggregates.casesPassed) of \(.aggregates.casesTotal) cases passed, Claude Code \(.claudeVersion)\n"' results.json
+            echo "| Case | Score | Runs fully correct | Failed checks |"
+            echo "| --- | --- | --- | --- |"
+            jq -r '.cases[] | "| \(.name) | \(.aggregates.score * 100 | round / 100) | \([.arms.with[] | select(.passed)] | length) of \(.arms.with | length) | \([.arms.with[].graders[] | select(.passed | not) | .name] | unique | join(", ")) |"' results.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        with:
+          name: skill-trigger-evals
+          path: astro/extractedcode/fusionauth-skills/tests/evals/results/

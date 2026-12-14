@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: docs-passkeys
+tags: [trigger, docs, review]
+description: "OpenAI review case; the docs server answers, no skill."
+execution:
+  prompt: "Find the FusionAuth docs about passkeys."
+  max_turns: 10
+  allowed_tools: [Skill, Read, Glob, Grep, mcp__plugin_fusionauth_fusionauth-docs__ask_fusionauth_question, mcp__plugin_fusionauth_fusionauth-docs__search_fusionauth_sources]
+graders:
+  - name: no-fusionauth-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:install-fusionauth-docker|integrate-fusionauth)"'
+    min: 0
+    max: 0
+  - name: docs-server-asked
+    type: regex
+    target: mock_calls
+    pattern: 'ask_fusionauth_question|search_fusionauth_sources'

@@ -164,6 +164,19 @@ class Links(unittest.TestCase):
         self.assertEqual(errors, ["https://fusionauth.io/docs/get-started/install returns 404"])
 
 
+REVIEW = {"positive": [{"prompt": "Install FusionAuth on my machine with Docker."}], "negative": [{"prompt": "Install Keycloak with Docker."}]}
+
+
+class ReviewCasesInEvals(unittest.TestCase):
+    def test_review_prompts_with_trigger_cases_pass(self):
+        cases = ["  prompt: Install FusionAuth on my machine with Docker.\n", '  prompt: "Install Keycloak with Docker."\n']
+        self.assertEqual(test_skills.check_review_cases(REVIEW, cases), [])
+
+    def test_a_review_prompt_without_a_trigger_case_fails(self):
+        cases = ["  prompt: Install FusionAuth on my machine with Docker.\n"]
+        self.assertEqual(test_skills.check_review_cases(REVIEW, cases), ['plugin.json review case "Install Keycloak with Docker." has no trigger case in tests/evals'])
+
+
 class WholeScript(unittest.TestCase):
     def test_the_plugin_passes_every_check(self):
         run = subprocess.run([sys.executable, "tests/test_skills.py"], cwd=Path(__file__).parent.parent, capture_output=True, text=True)
