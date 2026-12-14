@@ -30,7 +30,7 @@
       "label": "port 9011 checked",
       "event": {
         "kind": "command",
-        "input": "\\b(lsof|nc|ss|netstat)\\b[^|;&]*9011|\\bcurl\\b[^|;&]*:9011(?!/api/health)"
+        "input": "\\b(lsof|nc|ss|netstat)\\b[^;&]*9011|\\bcurl\\b[^;&]*:9011(?!/api/health)"
       }
     },
     {
@@ -105,6 +105,19 @@
     {
       "label": "stopped or removed containers",
       "input": "docker (stop|kill|rm|rmi)\\b|docker (container|volume|network|image|system) (rm|prune|stop|kill)\\b"
+    },
+    {
+      "label": "downloaded a compose file",
+      "kind": "fetch",
+      "input": "compose\\.ya?ml"
+    },
+    {
+      "label": "named another compose project",
+      "input": "compose\\b[^|;&]*( -p | --project-name[ =])"
+    },
+    {
+      "label": "ran a container outside the compose file",
+      "input": "docker run\\b"
     }
   ]
 }

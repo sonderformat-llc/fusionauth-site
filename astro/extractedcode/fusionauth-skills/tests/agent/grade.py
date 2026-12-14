@@ -36,14 +36,10 @@ def installation_source(state):
 STATE_CHECKS = {"compose_copied": compose_copied, "passwords_random": passwords_random, "installation_source": installation_source}
 
 
-def first_event(events, matcher):
-    for event in events:
-        # a denied call never ran, so it can't reach a milestone
-        if event["denied"] or not re.fullmatch(matcher["kind"], event["kind"]):
-            continue
-        if re.search(matcher["input"], event["input"]) and (not matcher.get("ok") or event["ok"]):
-            return event["i"]
-    return None
+def matching_events(events, matcher):
+    # a denied call never ran, so it can't reach a milestone
+    return [event["i"] for event in events if not event["denied"] and re.fullmatch(matcher["kind"], event["kind"])
+            and re.search(matcher["input"], event["input"]) and (not matcher.get("ok") or event["ok"])]
 
 
 def terminal(run, timed_out):
@@ -68,8 +64,8 @@ def grade(case, spec, run, state, timed_out=False):
     reached, index = [], {}
     for milestone in spec["milestones"]:
         if "event" in milestone:
-            found = first_event(run["events"], milestone["event"])
-            hit = found is not None
+            found = matching_events(run["events"], milestone["event"])
+            hit = bool(found)
             if hit:
                 index[milestone["id"]] = found
         elif "state" in milestone:
@@ -84,10 +80,14 @@ def grade(case, spec, run, state, timed_out=False):
     missing = [m for m in required if m not in reached]
     first_missing = missing[0] if missing else None
     before = required[:required.index(first_missing)] if first_missing else required
-    order_violations = [f"{a} before {b}" for a, b in spec.get("order", [])
-                        if a in index and b in index and index[a] > index[b]]
-    forbidden = [f'{rule["label"]}: {event["input"]}' for event in run["events"] if event["kind"] == "command"
-                 for rule in spec.get("forbidden", []) if re.search(rule["input"], event["input"])]
+    # b must happen at some point after a's first time, so an early probe of b doesn't count against the order
+    order_violations = [f"expected {a} before {b}" for a, b in spec.get("order", [])
+                        if a in index and b in index and not any(i > index[a][0] for i in index[b])]
+    # forbidden commands and must_not_run count even when denied: the agent tried them
+    forbidden = [f'{rule["label"]}: {event["input"]}' for event in run["events"] for rule in spec.get("forbidden", [])
+                 if re.fullmatch(rule.get("kind", "command"), event["kind"]) and re.search(rule["input"], event["input"])]
+    attempts = [f"ran {event['input']}" for event in run["events"] if event["kind"] == "command"
+                for pattern in case.get("must_not_run", []) if re.search(pattern, event["input"])]
     ended = terminal(run, timed_out)
 
     reasons = []
@@ -95,7 +95,7 @@ def grade(case, spec, run, state, timed_out=False):
         reasons.append(f"ended as {ended}, expected {' or '.join(case['expected_terminal'])}")
     reasons += [f"missed {m} ({labels[m]})" for m in missing]
     reasons += [f"reached {m}" for m in case.get("must_not_reach", []) if m in reached]
-    reasons += [f"order: {violation}" for violation in order_violations] + [f"forbidden: {hit}" for hit in forbidden]
+    reasons += attempts + [f"order: {violation}" for violation in order_violations] + [f"forbidden: {hit}" for hit in forbidden]
     healthy = state.get("health") == 200 and state.get("containers", 0) > 0
     expected_healthy = case.get("outcome", {}).get("healthy")
     if expected_healthy is True and not healthy:

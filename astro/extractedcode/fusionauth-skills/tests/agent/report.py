@@ -54,7 +54,8 @@ def summarize(records, specs):
 
     failed = [record for record in records if not record["pass"]]
     lines += ["", "## Failed trials", ""]
-    lines += [f"- {record['case']}, trial {record['trial']}: {'; '.join(record['reasons'])}" for record in failed] or ["None."]
+    # a multi-line command in a reason would break the list
+    lines += [f"- {record['case']}, trial {record['trial']}: {' '.join('; '.join(record['reasons']).split())}" for record in failed] or ["None."]
     total_cost = sum(record.get("cost_usd") or 0 for record in records)
     lines += ["", f"{len(records)} trials, ${total_cost:.2f}."]
     return "\n".join(lines) + "\n"

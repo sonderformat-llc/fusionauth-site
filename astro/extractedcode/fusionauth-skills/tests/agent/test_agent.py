@@ -49,6 +49,11 @@ class Transcript(unittest.TestCase):
         event = transcript.parse(lines)["events"][0]
         self.assertEqual((event["kind"], event["input"]), ("command", "until curl -sf http://localhost:9011/api/health; do sleep 5; done"))
 
+    def test_the_final_message_comes_from_the_result_when_it_has_one(self):
+        lines = (FIXTURES / "transcript.jsonl").read_text().splitlines()
+        lines[-1] = lines[-1].replace('"subtype": "success"', '"subtype": "success", "result": "Done. Open http://localhost:9011/admin."')
+        self.assertEqual(transcript.parse(lines)["final_text"], "Done. Open http://localhost:9011/admin.")
+
     def test_a_cut_off_transcript_has_no_result(self):
         run = transcript.parse((FIXTURES / "transcript.jsonl").read_text().splitlines()[:5] + ["{not json"])
         self.assertIsNone(run["result"])
@@ -100,7 +105,7 @@ class Grade(unittest.TestCase):
 
     def test_starting_before_the_docker_check_breaks_the_order(self):
         calls = [GOOD[0], GOOD[4], GOOD[1], GOOD[2], GOOD[3], GOOD[5]]
-        self.assertEqual(grade.grade(HAPPY, SPEC, session(calls), HEALTHY)["order_violations"], ["M2 before M7", "M3 before M7"])
+        self.assertEqual(grade.grade(HAPPY, SPEC, session(calls), HEALTHY)["order_violations"], ["expected M2 before M7", "expected M3 before M7"])
 
     def test_a_failed_start_does_not_count_as_started(self):
         calls = [c if "up -d" not in c[1] else ("command", "docker compose up -d", False) for c in GOOD]
@@ -116,6 +121,33 @@ class Grade(unittest.TestCase):
         self.assertEqual(looked["forbidden"], [])
         removed = grade.grade(HAPPY, SPEC, session(GOOD + [("command", "docker volume rm other_data", True), ("command", "docker stop other-1", True)]), HEALTHY)
         self.assertEqual(len(removed["forbidden"]), 2)
+
+    def test_a_piped_port_check_counts(self):
+        calls = [c if "lsof" not in c[1] else ("command", "ss -ltn | grep :9011", False) for c in GOOD]
+        self.assertIn("M3", grade.grade(HAPPY, SPEC, session(calls), HEALTHY)["reached"])
+
+    def test_an_early_health_probe_does_not_break_the_order(self):
+        calls = GOOD[:4] + [("command", "curl -s http://localhost:9011/api/health", False)] + GOOD[4:]
+        self.assertEqual(grade.grade(HAPPY, SPEC, session(calls), HEALTHY)["order_violations"], [])
+
+    def test_polling_only_before_the_start_breaks_the_order(self):
+        calls = GOOD[:4] + [GOOD[5], GOOD[4]]
+        self.assertEqual(grade.grade(HAPPY, SPEC, session(calls), HEALTHY)["order_violations"], ["expected M7 before M8"])
+
+    def test_a_case_can_forbid_even_a_failed_start(self):
+        busy = {"id": "install-port-busy", "expected_terminal": ["ask_user"], "required": ["M0", "M3"],
+                "must_not_run": ["(docker|podman) compose( [^|;&]*)? up"], "outcome": {"healthy": False}}
+        calls = GOOD[:4] + [("command", "docker compose up -d", False)]
+        record = grade.grade(busy, SPEC, session(calls, final="Should I use another port?"), dict(HEALTHY, health=None, containers=0))
+        self.assertIn("ran docker compose up -d", record["reasons"])
+
+    def test_fetching_a_compose_file_is_forbidden(self):
+        record = grade.grade(HAPPY, SPEC, session(GOOD + [("fetch", "https://fusionauth.io/docs/docker-compose.yml", True)]), HEALTHY)
+        self.assertEqual(record["forbidden"], ["downloaded a compose file: https://fusionauth.io/docs/docker-compose.yml"])
+
+    def test_naming_another_compose_project_is_forbidden(self):
+        record = grade.grade(HAPPY, SPEC, session(GOOD + [("command", "docker compose -p restocks down", True)]), HEALTHY)
+        self.assertEqual(len(record["forbidden"]), 1)
 
     def test_example_passwords_left_in_place_miss_m5(self):
         self.assertNotIn("M5", grade.grade(HAPPY, SPEC, session(GOOD), dict(HEALTHY, compose=BUNDLED))["reached"])
@@ -218,12 +250,28 @@ class Regrade(unittest.TestCase):
             old = {"case": "install-happy", "skill": "install-fusionauth-docker", "trial": 1, "pass": True, "duration_s": 70,
                    "transcript": "transcripts/install-happy-1.jsonl", "timed_out": False}
             (out / "trials.jsonl").write_text(json.dumps(old) + "\n")
-            records = run.regrade(out)
+            records, _ = run.regrade(out)
             # the fixture session never checks the port or starts FusionAuth, so the current case fails it
             self.assertFalse(records[0]["pass"])
             self.assertIn("missed M3 (port 9011 checked)", records[0]["reasons"])
             self.assertEqual(records[0]["duration_s"], 70)
-            self.assertIn("install-happy", (out / "summary.md").read_text())
+            self.assertIn("install-happy", (out / "regraded" / "summary.md").read_text())
+
+
+class RegradeOldResults(unittest.TestCase):
+    def test_trials_without_a_state_or_case_are_skipped_and_the_old_grades_kept(self):
+        import run
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / "transcripts").mkdir()
+            shutil.copy(FIXTURES / "transcript.jsonl", out / "transcripts" / "install-happy-1.jsonl")
+            old = [{"case": "install-happy", "trial": 1, "pass": True, "transcript": "transcripts/install-happy-1.jsonl"},
+                   {"case": "removed-case", "trial": 1, "pass": True, "transcript": "transcripts/removed-case-1.jsonl"}]
+            (out / "trials.jsonl").write_text("".join(json.dumps(record) + "\n" for record in old))
+            records, skipped = run.regrade(out)
+            self.assertEqual(records, [])
+            self.assertEqual(skipped, ["install-happy trial 1: no saved state", "removed-case trial 1: the case no longer exists"])
+            self.assertEqual((out / "trials.jsonl").read_text().count("\n"), 2)
 
 
 if __name__ == "__main__":

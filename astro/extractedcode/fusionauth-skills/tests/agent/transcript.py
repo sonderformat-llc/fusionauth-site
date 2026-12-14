@@ -61,4 +61,7 @@ def parse(lines):
                     run["final_text"] = part.get("text", "")
     for call_id, event in calls.items():
         event["denied"] = call_id in denied
+    # the result holds the session's last message even when the last assistant turn was only tool calls
+    if run["result"] and str(run["result"].get("result") or "").strip():
+        run["final_text"] = run["result"]["result"]
     return run

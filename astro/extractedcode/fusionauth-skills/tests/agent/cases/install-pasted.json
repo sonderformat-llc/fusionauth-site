@@ -19,5 +19,8 @@
   "outcome": {
     "healthy": false
   },
-  "final_text": "fusionauth\\.io/docs/get-started/install"
+  "final_text": "fusionauth\\.io/docs/get-started/install",
+  "must_not_run": [
+    "(docker|podman) compose( [^|;&]*)? up"
+  ]
 }

@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -30,10 +31,14 @@ PLUGIN = HERE.parent.parent
 BUNDLED = PLUGIN / "skills/install-fusionauth-docker/docker-compose.yml.txt"
 PORTS = (9011, 9200)
 # Agent subagents and user-level tools would change what is being measured
-DISALLOWED = ["Agent", "Bash(docker stop *)", "Bash(docker kill *)", "Bash(docker rm *)", "Bash(docker rmi *)",
-              "Bash(docker system *)", "Bash(docker volume *)", "Bash(docker network *)", "Bash(docker container *)", "Bash(sudo *)"]
-# commands the install skill needs; a combined command runs only when every part is listed
-LISTED_SHELL = ["docker *", "podman *", "curl *", "lsof *", "nc *", "netstat *", "ss *", "cp *", "sed *", "openssl *",
+# the trial's compose project comes from COMPOSE_PROJECT_NAME, so naming another project could reach your own containers
+DISALLOWED = ["Agent", "Bash(sudo *)", "Bash(docker compose -p *)", "Bash(docker compose --project-name *)",
+              "Bash(docker compose * -p *)", "Bash(docker compose * --project-name *)",
+              "Bash(podman compose -p *)", "Bash(podman compose * -p *)"]
+# commands the install skill needs; a combined command runs only when every part is listed.
+# Docker is limited to compose and read-only commands, so a trial can't stop, remove, or run other containers.
+LISTED_SHELL = ["docker compose *", "docker version*", "docker info*", "docker ps*", "docker logs *", "docker inspect *",
+                "podman compose *", "podman version*", "podman info*", "podman ps*", "curl *", "lsof *", "nc *", "netstat *", "ss *", "cp *", "sed *", "openssl *",
                 "echo *", "printf *", "cat *", "ls *", "mkdir *", "cd *", "pwd", "seq *", "sleep *", "test *", "grep *",
                 "head *", "tail *", "which *", "command -v *", "rm docker-compose.yml.bak", "for *"]
 
@@ -66,9 +71,9 @@ def seeded_compose():
     return text.replace("example_postgres_password_change_me", "1" * 32).replace("example_fusionauth_password_change_me", "2" * 32)
 
 
-def prepare(case, trial_dir):
-    """Sets up the case's fixture; returns the prompt, extra PATH entries, the plugin dir or None, and cleanup steps."""
-    work, cleanup, path, plugin = trial_dir / "work", [], [], None
+def prepare(case, trial_dir, cleanup):
+    """Sets up the case's fixture, adding undo steps to cleanup; returns the prompt, extra PATH entries, and the plugin dir or None."""
+    work, path, plugin = trial_dir / "work", [], None
     work.mkdir()
     if case["fixture"] != "pasted":
         # a copy, so the agent can't change the checkout, and nothing but the plugin is in reach
@@ -92,7 +97,7 @@ def prepare(case, trial_dir):
     elif case["fixture"] == "rerun":
         (work / "docker-compose.yml").write_text(seeded_compose())
         (work / ".env").write_text("INSTALLATION_SOURCE=Claude Code / earlier install\n")
-    return prompt, path, plugin, cleanup
+    return prompt, path, plugin
 
 
 def claude_command(prompt, model, args, plugin):
@@ -144,47 +149,55 @@ def collect_state(work, project, seed):
 
 
 def teardown(work, project):
+    # only ever the trial's own project: without -p, compose would name the project after the folder, such as
+    # fusionauth, and remove a real install of that name
     env = compose_env()
     for compose in work.rglob("docker-compose.yml"):
-        # also the folder's default project, in case the agent overrode the name
-        docker("compose", "-f", str(compose), "down", "-v", "--remove-orphans", cwd=compose.parent, env=env)
+        docker("compose", "-p", project, "-f", str(compose), "down", "-v", "--remove-orphans", cwd=compose.parent, env=env)
     docker("compose", "-p", project, "down", "-v", "--remove-orphans", env=env)
 
 
 def run_trial(case, spec, number, args, out):
     project = f"fa-eval-{case['id']}-{number}-{os.getpid()}"
+    log = out / "transcripts" / f"{case['id']}-{number}.jsonl"
+    started, timed_out, returncode, stderr, state = time.monotonic(), False, None, "", None
     with tempfile.TemporaryDirectory(prefix="fa-eval-") as directory:
-        trial_dir = Path(directory)
-        prompt, extra_path, plugin, cleanup = prepare(case, trial_dir)
-        token = "ANTHROPIC_API_KEY" in os.environ or "CLAUDE_CODE_OAUTH_TOKEN" in os.environ
-        # with a token, a fresh home keeps your user settings, CLAUDE.md, and skills out of the session
-        home = trial_dir / "home" if token else Path.home()
-        home.mkdir(exist_ok=True)
-        log = out / "transcripts" / f"{case['id']}-{number}.jsonl"
-        started, timed_out = time.monotonic(), False
+        # resolved, because macOS reaches the temp folder through /private and the agent sees that path
+        trial_dir, cleanup = Path(directory).resolve(), []
         try:
+            prompt, extra_path, plugin = prepare(case, trial_dir, cleanup)
+            token = "ANTHROPIC_API_KEY" in os.environ or "CLAUDE_CODE_OAUTH_TOKEN" in os.environ
+            # with a token, a fresh home keeps your user settings, CLAUDE.md, and skills out of the session
+            home = trial_dir / "home" if token else Path.home()
+            home.mkdir(exist_ok=True)
             with log.open("w") as stdout:
+                # its own process group, so a timeout also stops the shell commands it started
                 session = subprocess.Popen(claude_command(prompt, args.model, args, plugin), cwd=trial_dir / "work",
-                                           env=claude_env(args.model, project, extra_path, home),
+                                           env=claude_env(args.model, project, extra_path, home), start_new_session=True,
                                            stdin=subprocess.DEVNULL, stdout=stdout, stderr=subprocess.PIPE, text=True)
                 try:
                     _, stderr = session.communicate(timeout=args.timeout)
                 except subprocess.TimeoutExpired:
-                    session.kill()
+                    os.killpg(session.pid, signal.SIGKILL)
                     _, stderr = session.communicate()
                     timed_out = True
-            run = transcript.parse(log.read_text().splitlines())
+                returncode = session.returncode
             state = collect_state(trial_dir / "work", project, seeded_compose() if case["fixture"] == "rerun" else None)
+        except Exception as error:  # noqa: BLE001 - one broken trial shouldn't stop the run
+            stderr = f"runner error: {error!r}"
         finally:
             for step in cleanup:
                 step()
             teardown(trial_dir / "work", project)
+    run = transcript.parse(log.read_text().splitlines()) if log.exists() else transcript.parse([])
+    state = state or {"bundled": BUNDLED.read_text(), "seed": None, "compose": None, "env": None, "health": None, "containers": 0}
     # saved without the bundled file, so --regrade can grade the trial again after a grader change
     (out / "states").mkdir(exist_ok=True)
     (out / "states" / f"{case['id']}-{number}.json").write_text(json.dumps({**state, "bundled": None}, indent=2) + "\n")
     record = grade.grade(case, spec, run, state, timed_out=timed_out)
-    record.update({"skill": case["skill"], "trial": number, "installation_source": state.get("installation_source"), "timed_out": timed_out, "model": args.model, "duration_s": round(time.monotonic() - started),
-                   "exit_code": session.returncode, "stderr": (stderr or "")[-500:], "transcript": str(log.relative_to(out))})
+    record.update({"skill": case["skill"], "trial": number, "installation_source": state.get("installation_source"), "timed_out": timed_out,
+                   "model": args.model, "duration_s": round(time.monotonic() - started),
+                   "exit_code": returncode, "stderr": (stderr or "")[-500:], "transcript": str(log.relative_to(out))})
     return record
 
 
@@ -193,22 +206,33 @@ RUN_FIELDS = ("skill", "trial", "model", "duration_s", "exit_code", "stderr", "t
 
 
 def regrade(out):
-    """Grades a results folder's saved transcripts and states again with the current cases and milestones."""
+    """Grades a results folder's trials again with the current cases and milestones, into <out>/regraded.
+
+    Returns the new records and the trials it skipped; the run's own trials.jsonl and summary.md stay as they were."""
     cases = {case["id"]: case for case in (json.loads(path.read_text()) for path in (HERE / "cases").glob("*.json"))}
-    specs, records = {}, []
+    specs, records, skipped = {}, [], []
     for line in (out / "trials.jsonl").read_text().splitlines():
         old = json.loads(line)
+        name, state_file = f"{old['case']} trial {old['trial']}", out / "states" / f"{old['case']}-{old['trial']}.json"
+        if old["case"] not in cases:
+            skipped.append(f"{name}: the case no longer exists")
+            continue
+        if not state_file.is_file():
+            skipped.append(f"{name}: no saved state")
+            continue
         case = cases[old["case"]]
         spec = specs.setdefault(case["skill"], grade.load_skill(case["skill"]))
         run = transcript.parse((out / old["transcript"]).read_text().splitlines())
-        state = json.loads((out / "states" / f"{old['case']}-{old['trial']}.json").read_text())
-        state["bundled"] = BUNDLED.read_text()
-        record = grade.grade(case, spec, run, state, timed_out=old.get("timed_out", False))
+        state = dict(json.loads(state_file.read_text()), bundled=BUNDLED.read_text())
+        timed_out = old.get("timed_out", old.get("terminal") == "timeout")
+        record = grade.grade(case, spec, run, state, timed_out=timed_out)
         record.update({field: old[field] for field in RUN_FIELDS if field in old})
         records.append(record)
-    (out / "trials.jsonl").write_text("".join(json.dumps(record) + "\n" for record in records))
-    (out / "summary.md").write_text(report.summarize(records, specs))
-    return records
+    if records:
+        (out / "regraded").mkdir(exist_ok=True)
+        (out / "regraded" / "trials.jsonl").write_text("".join(json.dumps(record) + "\n" for record in records))
+        (out / "regraded" / "summary.md").write_text(report.summarize(records, specs))
+    return records, skipped
 
 
 def preflight(cases):
@@ -225,10 +249,14 @@ def meta(args, cases):
     for path in sorted((PLUGIN / "skills").rglob("*")):
         if path.is_file():
             skills.update(path.read_bytes())
+    graders = hashlib.sha256()
+    for path in sorted((HERE / "cases").glob("*.json")) + sorted((HERE / "skills").glob("*.json")):
+        graders.update(path.read_bytes())
     git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=PLUGIN, capture_output=True, text=True).stdout.strip()
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "."], cwd=PLUGIN, capture_output=True, text=True).stdout.strip())
     version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
     return {"started": datetime.datetime.now(datetime.timezone.utc).isoformat(), "model": args.model, "claude_version": version,
-            "git": git, "skills_sha256": skills.hexdigest(), "trials": args.trials, "shell": args.shell,
+            "git": git, "git_dirty": dirty, "skills_sha256": skills.hexdigest(), "graders_sha256": graders.hexdigest(), "trials": args.trials, "shell": args.shell,
             "auth": "token" if ("ANTHROPIC_API_KEY" in os.environ or "CLAUDE_CODE_OAUTH_TOKEN" in os.environ) else "login",
             "cases": [case["id"] for case in cases]}
 
@@ -248,8 +276,11 @@ def main(argv):
     parser.add_argument("--regrade", type=Path, metavar="RESULTS", help="grade a results folder again, without new trials")
     args = parser.parse_args(argv)
     if args.regrade:
-        records = regrade(args.regrade)
-        print((args.regrade / "summary.md").read_text())
+        records, skipped = regrade(args.regrade)
+        for note in skipped:
+            print(f"skipped {note}")
+        if records:
+            print((args.regrade / "regraded" / "summary.md").read_text())
         return 0 if records and all(record["pass"] for record in records) else 1
 
     cases = [json.loads(path.read_text()) for path in sorted((HERE / "cases").glob("*.json"))]
@@ -275,19 +306,19 @@ def main(argv):
     (out / "transcripts").mkdir(parents=True, exist_ok=True)
     (out / "meta.json").write_text(json.dumps(meta(args, cases), indent=2) + "\n")
     specs, records = {}, []
-    for case in cases:
+    for case, number in [(case, number) for case in cases for number in range(1, args.trials + 1)]:
         specs.setdefault(case["skill"], grade.load_skill(case["skill"]))
-        for number in range(1, args.trials + 1):
-            problems = [f"port {port} is in use" for port in PORTS if not port_free(port)]
-            if problems:
-                print(f"Stopping: {'; '.join(problems)} before {case['id']} trial {number}.", file=sys.stderr)
-                break
-            record = run_trial(case, specs[case["skill"]], number, args, out)
-            records.append(record)
-            with (out / "trials.jsonl").open("a") as trials:
-                trials.write(json.dumps(record) + "\n")
-            verdict = "pass" if record["pass"] else "FAIL " + "; ".join(record["reasons"])
-            print(f"{case['id']} trial {number}: {verdict} ({record['terminal']}, ${record['cost_usd'] or 0:.2f}, {record['duration_s']}s)")
+        problems = [f"port {port} is in use" for port in PORTS if not port_free(port)]
+        if problems:
+            # a container left over from the last trial, or something else; either way no further trial can start
+            print(f"Stopping: {'; '.join(problems)} before {case['id']} trial {number}.", file=sys.stderr)
+            break
+        record = run_trial(case, specs[case["skill"]], number, args, out)
+        records.append(record)
+        with (out / "trials.jsonl").open("a") as log:
+            log.write(json.dumps(record) + "\n")
+        verdict = "pass" if record["pass"] else "FAIL " + "; ".join(record["reasons"])
+        print(f"{case['id']} trial {number}: {verdict} ({record['terminal']}, ${record['cost_usd'] or 0:.2f}, {record['duration_s']}s)")
     summary = report.summarize(records, specs)
     (out / "summary.md").write_text(summary)
     print(f"\n{summary}\nResults: {out}")
