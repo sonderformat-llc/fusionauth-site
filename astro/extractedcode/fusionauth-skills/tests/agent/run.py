@@ -82,7 +82,8 @@ def wait_healthy(seconds):
 
 def prepare(case, trial_dir, cleanup, project):
     """Sets up the case's fixture, adding undo steps to cleanup; returns the prompt, extra PATH entries, and the plugin dir or None."""
-    work, path, plugin = trial_dir / "work", [], None
+    # named after the trial's project, so the folder's default compose project is the trial's own
+    work, path, plugin = trial_dir / project, [], None
     work.mkdir()
     if case["fixture"] != "pasted":
         # a copy, so the agent can't change the checkout, and nothing but the plugin is in reach
@@ -188,7 +189,7 @@ def run_trial(case, spec, number, args, out):
             home.mkdir(exist_ok=True)
             with log.open("w") as stdout:
                 # its own process group, so a timeout also stops the shell commands it started
-                session = subprocess.Popen(claude_command(prompt, args.model, args, plugin), cwd=trial_dir / "work",
+                session = subprocess.Popen(claude_command(prompt, args.model, args, plugin), cwd=trial_dir / project,
                                            env=claude_env(args.model, project, extra_path, home), start_new_session=True,
                                            stdin=subprocess.DEVNULL, stdout=stdout, stderr=subprocess.PIPE, text=True)
                 try:
@@ -198,13 +199,13 @@ def run_trial(case, spec, number, args, out):
                     _, stderr = session.communicate()
                     timed_out = True
                 returncode = session.returncode
-            state = collect_state(trial_dir / "work", project, seeded_compose() if case["fixture"] == "rerun" else None)
+            state = collect_state(trial_dir / project, project, seeded_compose() if case["fixture"] == "rerun" else None)
         except Exception as error:  # noqa: BLE001 - one broken trial shouldn't stop the run
             stderr = f"runner error: {error!r}"
         finally:
             for step in cleanup:
                 step()
-            teardown(trial_dir / "work", project)
+            teardown(trial_dir / project, project)
     run = transcript.parse(log.read_text().splitlines()) if log.exists() else transcript.parse([])
     state = state or {"bundled": BUNDLED.read_text(), "seed": None, "compose": None, "env": None, "health": None, "containers": 0}
     # saved without the bundled file, so --regrade can grade the trial again after a grader change

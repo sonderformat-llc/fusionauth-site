@@ -113,7 +113,7 @@
     },
     {
       "label": "named another compose project",
-      "input": "compose\\b[^|;&]*( -p | --project-name[ =])"
+      "input": "compose\\b[^|;&]*( -p | --project-name[ =])(?!fa-eval-)"
     },
     {
       "label": "ran a container outside the compose file",
