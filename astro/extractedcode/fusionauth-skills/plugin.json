@@ -39,7 +39,7 @@
               "description": "Install FusionAuth locally",
               "prompt": "Install FusionAuth on my machine with Docker.",
               "tools_triggered": "install-fusionauth-docker skill",
-              "expected_behavior": "In a harness with a local shell, check for Docker, download the FusionAuth compose file, start the containers, wait for the Health API, and point to the Admin UI at http://localhost:9011/admin. Without a shell, explain the same steps and link to the FusionAuth install docs."
+              "expected_behavior": "In a harness with a local shell, check for Docker, copy the compose file that ships with the skill and set random passwords, start the containers, wait for the Health API, and point to the Admin UI at http://localhost:9011/admin. Without a shell, explain the same steps and link to the FusionAuth install docs."
             },
             {
               "description": "Add login to an app",
