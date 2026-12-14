@@ -176,6 +176,15 @@ class ReviewCasesInEvals(unittest.TestCase):
         cases = ["  prompt: Install FusionAuth on my machine with Docker.\n"]
         self.assertEqual(test_skills.check_review_cases(REVIEW, cases), ['plugin.json review case "Install Keycloak with Docker." has no trigger case in tests/evals'])
 
+    def test_an_escaped_quote_in_a_prompt_is_decoded(self):
+        review = {"positive": [{"prompt": 'Say "hi" to FusionAuth.'}]}
+        self.assertEqual(test_skills.check_review_cases(review, ['execution:\n  prompt: "Say \\"hi\\" to FusionAuth."\n']), [])
+
+    def test_a_prompt_key_outside_execution_does_not_count(self):
+        review = {"negative": [{"prompt": "Install Keycloak with Docker."}]}
+        case = "graders:\n  - name: judge\n    prompt: Install Keycloak with Docker.\n"
+        self.assertEqual(len(test_skills.check_review_cases(review, [case])), 1)
+
 
 class WholeScript(unittest.TestCase):
     def test_the_plugin_passes_every_check(self):

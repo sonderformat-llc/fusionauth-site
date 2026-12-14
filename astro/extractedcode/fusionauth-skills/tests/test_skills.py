@@ -237,12 +237,25 @@ def check_links(skill, status=url_status):
     return [f"{url} returns {code}" for url in urls if (code := status(url)) != 200]
 
 
-CASE_PROMPT = re.compile(r"^\s*prompt:\s*(['\"]?)(.+?)\1\s*$", re.M)
+# a one-line execution.prompt in a case.yaml; quoted values are decoded as YAML reads them
+CASE_PROMPT = re.compile(r"^  prompt:[ \t]*([^\n]+?)[ \t]*$", re.M)
+
+
+def case_prompt(value):
+    if value.startswith('"'):
+        try:
+            return json.loads(value)
+        except ValueError:
+            # such as a trailing comment; the prompt then shows up as missing
+            return value
+    if value.startswith("'") and value.endswith("'"):
+        return value[1:-1].replace("''", "'")
+    return value
 
 
 def check_review_cases(review_cases, case_texts):
     # OpenAI reviewers run these prompts, so the trigger evals in tests/evals must cover each one
-    prompts = {match[1] for text in case_texts for match in CASE_PROMPT.findall(text)}
+    prompts = {case_prompt(value) for text in case_texts for value in CASE_PROMPT.findall(text)}
     return [f'plugin.json review case "{case["prompt"]}" has no trigger case in tests/evals'
             for kind in ("positive", "negative") for case in review_cases.get(kind, []) if case.get("prompt") not in prompts]
 
