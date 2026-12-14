@@ -1,39 +1,52 @@
 ---
 name: install-fusionauth-docker
-description: Install and run FusionAuth locally with Docker Compose, including
-  PostgreSQL and OpenSearch, then confirm it is healthy. Use when the user asks
-  to install, run, or try FusionAuth on their machine.
+description: Run FusionAuth locally with Docker Compose. Use when the user wants
+  FusionAuth installed, started, or tried out on their machine.
 ---
 
 # Install FusionAuth with Docker
 
-The FusionAuth docs are the source of truth for these steps. Before you start,
-read https://fusionauth.io/docs/get-started/install.md and
-follow it wherever it differs from this skill, except for the compose file:
-use the one that ships with this skill.
+This skill installs the FusionAuth release that its compose file pins, along
+with PostgreSQL and OpenSearch. If a step fails in a way this skill doesn't
+cover, check the matching step in
+https://fusionauth.io/docs/get-started/install.md.
 
 1. Check that `docker compose version` succeeds. If it fails, tell the user to
    install Docker 23 or later, or a compatible tool such as OrbStack or Podman,
    and stop. If the user has Podman, replace `docker` with `podman` in every
    command below.
 
-2. Check that nothing else is listening on port 9011. If something is, ask the
-   user whether to stop it or use another port.
+2. Check whether FusionAuth is already running:
 
-3. Copy the `docker-compose.yml.txt` file that ships next to this `SKILL.md`
-   into an empty directory, and name the copy `docker-compose.yml`. Don't edit
-   the image version in the file. FusionAuth pins the image to the release the
-   docs document.
+   ```shell
+   curl -fsS -o /dev/null http://localhost:9011/api/health
+   ```
+
+   If it succeeds, skip to step 8. Otherwise, check that nothing is listening
+   on port 9011 (FusionAuth) or 9200 (OpenSearch). If something is, tell the
+   user which process holds the port and ask whether to stop it. Continue once
+   both ports are free.
+
+3. Install into `~/fusionauth`, unless the user names another directory. Run
+   every command from now on in that directory.
+
+   If the directory already holds a `docker-compose.yml`, an earlier install
+   created it and its passwords match the existing database. Keep that file and
+   skip to step 6.
+
+   Otherwise, create the directory and copy the `docker-compose.yml.txt` file
+   that ships next to this `SKILL.md` into it as `docker-compose.yml`. Keep the
+   pinned image version: it matches the release the docs document.
 
    When no `docker-compose.yml.txt` sits next to this `SKILL.md`, such as when
-   the user pasted the skill into the harness, don't download one yourself.
-   Ask the user to download the compose file into the directory by following
-   https://fusionauth.io/docs/get-started/install, then continue.
+   the user pasted the skill into the harness, ask the user to download the
+   compose file into the directory by following
+   https://fusionauth.io/docs/get-started/install.md, then continue. You only
+   run the reviewed compose file that ships with this skill, so any other copy
+   comes from the user.
 
-4. Replace the example passwords in the copied file with random values, so
-   no two installs share a password. Do this once, before the first start.
-   When the file has no `example_` passwords, skip this step, because a
-   changed password no longer matches the existing database:
+4. Replace the example passwords in the new copy with random values, so no two
+   installs share a password:
 
    ```shell
    sed -i.bak \
@@ -46,10 +59,8 @@ use the one that ships with this skill.
    another way. Tell the user that the passwords are in `docker-compose.yml`,
    and that they only protect this local install.
 
-5. Set `INSTALLATION_SOURCE` to your harness name, model name, and model
-   version, such as `Opencode / Claude Sonnet 4.6`. This optional step tells
-   FusionAuth the install was AI-assisted. Add it to a `.env` file next to
-   `docker-compose.yml`:
+5. Record the install as AI-assisted by writing your harness name, model name,
+   and model version to `.env`:
 
    ```shell
    echo 'INSTALLATION_SOURCE=<harness> / <model> <version>' > .env
@@ -61,26 +72,30 @@ use the one that ships with this skill.
    docker compose up -d
    ```
 
-7. Wait for FusionAuth to report healthy. The first start can take a few
-   minutes while Docker pulls images. This polls the Health API every 5 seconds
-   for up to 5 minutes:
+7. Wait for FusionAuth to report healthy. The first start can take several
+   minutes while Docker pulls images and OpenSearch starts. This polls the
+   Health API every 5 seconds for up to 10 minutes, and the last command's exit
+   status is the result:
 
    ```shell
-   for attempt in $(seq 60); do
+   for attempt in $(seq 120); do
      curl -fsS -o /dev/null http://localhost:9011/api/health && break
      sleep 5
    done
+   curl -fsS -o /dev/null http://localhost:9011/api/health
    ```
 
-   If the last attempt still fails, run `docker compose ps` and
-   `docker compose logs fusionauth`, show the user the relevant errors, and
-   stop.
+   If it fails, run `docker compose ps` and `docker compose logs fusionauth`,
+   show the user the relevant errors, and stop.
 
 8. Tell the user that FusionAuth is running, and that they can open the Admin UI
-   at http://localhost:9011/admin to create their admin account. To set up
-   login for an application, point them to
-   https://fusionauth.io/docs/get-started/first-time-setup.md. For follow-up
-   questions, use the FusionAuth Docs MCP server when it is available.
+   at http://localhost:9011/admin to create their admin account. For the
+   Admin UI setup that follows, point them to
+   https://fusionauth.io/docs/get-started/first-time-setup.md. To add FusionAuth
+   login to an app, use the `integrate-fusionauth` skill. For follow-up
+   questions, use the `search_fusionauth_sources` and `ask_fusionauth_question`
+   tools from the FusionAuth Docs MCP server when they are available.
 
-To stop FusionAuth, run `docker compose down`. To also delete its data, run
-`docker compose down -v`, but only when the user asks for that.
+To stop FusionAuth, run `docker compose down` in the install directory. To also
+delete its data, run `docker compose down -v`, but only when the user asks for
+that.
