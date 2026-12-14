@@ -42,6 +42,10 @@ class Images(unittest.TestCase):
         compose = COMPOSE.replace("fusionauth/fusionauth-app:1.72.0", "example/app:1.0")
         self.assertIn("fusionauth/fusionauth-app", " ".join(test_skills.check_images(compose, "1.72.0")))
 
+    def test_images_pinned_by_digest_pass(self):
+        compose = COMPOSE.replace("postgres:16.0-bookworm", "postgres@sha256:abc").replace("app:1.72.0", "app:1.72.0@sha256:def")
+        self.assertEqual(test_skills.check_images(compose, "1.72.0"), [])
+
 
 PORTS = COMPOSE.replace("fusionauth-app:1.72.0\n", "fusionauth-app:1.72.0\n    ports:\n      - 9011:9011\n")
 SKILL_URLS = "Poll http://localhost:9011/api/health, then open http://localhost:9011/admin.\n"
@@ -59,6 +63,18 @@ class Ports(unittest.TestCase):
     def test_a_quoted_port_with_a_host_address_passes(self):
         compose = PORTS.replace("- 9011:9011", '- "127.0.0.1:9011:9011"')
         self.assertEqual(test_skills.check_ports(SKILL_URLS, compose), [])
+
+    def test_an_ipv6_host_address_passes(self):
+        compose = PORTS.replace("- 9011:9011", '- "[::1]:9011:9011"')
+        self.assertEqual(test_skills.check_ports(SKILL_URLS, compose), [])
+
+    def test_the_long_syntax_passes(self):
+        compose = PORTS.replace("- 9011:9011", "- target: 9011\n        published: 9011")
+        self.assertEqual(test_skills.check_ports(SKILL_URLS, compose), [])
+
+    def test_a_list_item_outside_ports_does_not_count(self):
+        compose = PORTS.replace("    ports:\n      - 9011:9011", "    extra_hosts:\n      - 9011:9011")
+        self.assertEqual(len(test_skills.check_ports(SKILL_URLS, compose)), 1)
 
 
 PASSWORDS = """services:
@@ -100,6 +116,13 @@ class PasswordStep(unittest.TestCase):
     def test_a_skill_without_the_step_fails(self):
         self.assertIn("no shell block", " ".join(test_skills.check_password_step("1. Start it.\n", PASSWORDS)))
 
+    def test_a_shell_session_block_also_runs(self):
+        self.assertEqual(test_skills.check_password_step(SED.replace("```shell", "```shell-session"), PASSWORDS), [])
+
+    def test_a_compose_file_without_the_password_keys_fails(self):
+        compose = PASSWORDS.replace("POSTGRES_PASSWORD:", "PG_PASS:")
+        self.assertIn("POSTGRES_PASSWORD", " ".join(test_skills.check_password_step(SED, compose)))
+
 
 @unittest.skipUnless(shutil.which("docker"), "needs Docker")
 class ComposeConfig(unittest.TestCase):
@@ -124,11 +147,17 @@ class Links(unittest.TestCase):
         seen = []
         self.assertEqual(test_skills.check_links(LINKS, lambda url: seen.append(url) or 200), [])
         # sentence punctuation isn't part of a URL, and local URLs aren't fetched
+        # agents fetch the .md variant of a docs page, so a page without one is checked as .md too
         self.assertEqual(seen, [
             "https://fusionauth.io/docs/get-started/install.md",
             "https://fusionauth.io/docs/get-started/install",
             "https://fusionauth.io/docs/get-started/first-time-setup.md",
         ])
+
+    def test_a_docs_page_without_an_md_variant_fails(self):
+        skill = "Follow https://fusionauth.io/docs/get-started/install, then continue.\n"
+        errors = test_skills.check_links(skill, lambda url: 404 if url.endswith(".md") else 200)
+        self.assertEqual(errors, ["https://fusionauth.io/docs/get-started/install.md returns 404"])
 
     def test_a_link_that_does_not_resolve_fails(self):
         errors = test_skills.check_links(LINKS, lambda url: 404 if url.endswith("install") else 200)

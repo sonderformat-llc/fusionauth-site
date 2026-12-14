@@ -20,10 +20,10 @@ MAX_LINE = 80
 VERSION = re.compile(r"\b\d+\.\d+\.\d+\b")
 FENCE = re.compile(r"^ *(```|~~~)")
 STEP = re.compile(r"^(\d+)\. ")
-# the bundled compose file's passwords, which the install skill replaces with random values
 # the install skill copies this file instead of downloading one, so the plugin runs the reviewed version
 BUNDLED = Path("skills/install-fusionauth-docker/docker-compose.yml.txt")
 INSTALL_SKILL = BUNDLED.parent / "SKILL.md"
+# the bundled compose file's passwords, which the install skill replaces with random values
 PLACEHOLDERS = ("example_postgres_password_change_me", "example_fusionauth_password_change_me")
 
 
@@ -109,17 +109,16 @@ def check_manifests():
 
 
 def check_compose():
-    bundled = BUNDLED
-    if not bundled.is_file():
-        return [f"{bundled} is missing; the install skill copies it"]
+    if not BUNDLED.is_file():
+        return [f"{BUNDLED} is missing; the install skill copies it"]
     # the Claude directory blocks a plugin that reads credentials from the user's environment, so only INSTALLATION_SOURCE may stay a variable
-    variables = set(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)", bundled.read_text())) - {"INSTALLATION_SOURCE"}
+    variables = set(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)", BUNDLED.read_text())) - {"INSTALLATION_SOURCE"}
     if variables:
-        return [f"{bundled} reads {', '.join(sorted(variables))} from the environment; run scripts/update_fusionauth_version.sh to regenerate it"]
+        return [f"{BUNDLED} reads {', '.join(sorted(variables))} from the environment; run scripts/update_fusionauth_version.sh to regenerate it"]
     # the install skill replaces these placeholders with random passwords
-    missing = [p for p in PLACEHOLDERS if p not in bundled.read_text()]
+    missing = [p for p in PLACEHOLDERS if p not in BUNDLED.read_text()]
     if missing:
-        return [f"{bundled} lacks {', '.join(missing)}; the install skill replaces them, so run scripts/update_fusionauth_version.sh to regenerate it"]
+        return [f"{BUNDLED} lacks {', '.join(missing)}; the install skill replaces them, so run scripts/update_fusionauth_version.sh to regenerate it"]
     return []
 
 
@@ -131,10 +130,10 @@ def check_images(compose, version):
     # an unpinned image changes under the user; the README promises the plugin version is the FusionAuth release it pins
     errors, found = [], False
     for image in IMAGE.findall(compose):
-        name, _, tag = image.rpartition(":") if ":" in image.rsplit("/", 1)[-1] else (image, "", "")
-        if "@" in image:
-            continue
-        if not tag or tag == "latest":
+        # name[:tag][@digest]; a colon before the last slash belongs to a registry port
+        reference, _, digest = image.partition("@")
+        name, _, tag = reference.rpartition(":") if ":" in reference.rsplit("/", 1)[-1] else (reference, "", "")
+        if not digest and tag in ("", "latest"):
             errors.append(f"compose image {image} needs a pinned tag other than latest")
         if name == FUSIONAUTH_IMAGE:
             found = True
@@ -146,20 +145,36 @@ def check_images(compose, version):
 
 
 LOCAL_PORT = re.compile(r"\blocalhost:(\d+)")
-# a ports entry is [host address:]host port:container port
-PUBLISHED = re.compile(r"^\s*-\s*['\"]?(?:[\d.]+:)?(\d+):\d+", re.M)
+# a short ports entry is [host address:]host port:container port; a long one names its published port
+SHORT_PORT = re.compile(r"-\s*['\"]?(?:(?:\[[^\]]*\]|[\d.]+):)?(\d+):\d+")
+LONG_PORT = re.compile(r"(?:-\s*)?published:\s*['\"]?(\d+)")
+
+
+def published_ports(compose):
+    # only entries under a ports: key publish a port
+    ports, indent = set(), None
+    for line in compose.splitlines():
+        entry = line.lstrip()
+        depth = len(line) - len(entry)
+        if indent is not None and entry and (depth < indent or (depth == indent and not entry.startswith("-"))):
+            indent = None
+        if re.match(r"ports:\s*$", entry):
+            indent = depth
+        elif indent is not None and (port := SHORT_PORT.match(entry) or LONG_PORT.match(entry)):
+            ports.add(port[1])
+    return ports
 
 
 def check_ports(skill, compose):
     # the skills point the agent and the user at these URLs, so the bundled install must answer on them
-    published = set(PUBLISHED.findall(compose))
+    published = published_ports(compose)
     return [f"the skill uses localhost:{port}, but the compose file doesn't publish port {port}"
             for port in sorted(set(LOCAL_PORT.findall(skill)) - published)]
 
 
 def check_compose_config(compose):
-    # the file ships as .txt, so nothing else parses it as compose; returns None when Docker isn't installed
-    if not shutil.which("docker"):
+    # the file ships as .txt, so nothing else parses it as compose; returns None when Docker Compose isn't installed
+    if not shutil.which("docker") or subprocess.run(["docker", "compose", "version"], capture_output=True).returncode:
         return None
     with tempfile.TemporaryDirectory() as directory:
         copy = Path(directory, "docker-compose.yml")
@@ -170,7 +185,7 @@ def check_compose_config(compose):
     return []
 
 
-SHELL_BLOCK = re.compile(r"^( *)```shell\n(.*?)^\1```", re.M | re.S)
+SHELL_BLOCK = re.compile(r"^( *)```(?:shell|shell-session|bash|sh)\n(.*?)^\1```", re.M | re.S)
 PASSWORD = re.compile(r"^\s*(POSTGRES_PASSWORD|DATABASE_ROOT_PASSWORD|DATABASE_PASSWORD):\s*(\S+)", re.M)
 
 
@@ -188,6 +203,9 @@ def check_password_step(skill, compose):
         result = copy.read_text()
     errors = [f"the password step leaves {p} in the compose file" for p in PLACEHOLDERS if p in result]
     passwords = dict(PASSWORD.findall(result))
+    missing = [key for key in ("POSTGRES_PASSWORD", "DATABASE_ROOT_PASSWORD", "DATABASE_PASSWORD") if key not in passwords]
+    if missing:
+        return errors + [f"the compose file sets no {', '.join(missing)}, so the password step can't be checked"]
     if passwords.get("POSTGRES_PASSWORD") != passwords.get("DATABASE_ROOT_PASSWORD"):
         errors.append("the password step gives POSTGRES_PASSWORD and DATABASE_ROOT_PASSWORD different values, so FusionAuth can't log in to PostgreSQL")
     if not errors and passwords.get("POSTGRES_PASSWORD") == passwords.get("DATABASE_PASSWORD"):
@@ -212,6 +230,8 @@ def url_status(url):
 def check_links(skill, status=url_status):
     # agents fetch these pages as a step, so a moved page breaks the skill; sentence punctuation isn't part of the URL
     urls = dict.fromkeys(url.rstrip(".,;:") for url in HTTPS_URL.findall(skill))
+    # agents fetch a docs page's .md variant, so a page linked for the user needs one too
+    urls.update(dict.fromkeys(f"{url}.md" for url in list(urls) if url.startswith("https://fusionauth.io/docs/") and not url.endswith((".md", ".txt"))))
     return [f"{url} returns {code}" for url in urls if (code := status(url)) != 200]
 
 
@@ -252,7 +272,7 @@ def check_bundled_compose():
     errors = check_images(compose, version) + check_password_step(skill, compose)
     config = check_compose_config(compose)
     if config is None:
-        return errors, ["docker compose config (Docker isn't installed)"]
+        return errors, ["docker compose config (Docker Compose isn't installed)"]
     return errors + config, []
 
 
@@ -279,7 +299,8 @@ def main(args):
     failed = False
     for skill in skills:
         text = skill.read_text()
-        errors = check(skill) + check_ports(text, compose) + (check_links(text) if links else [])
+        # a missing compose file is reported under plugin manifests, so don't blame each skill's ports for it
+        errors = check(skill) + (check_ports(text, compose) if compose else []) + (check_links(text) if links else [])
         failed |= report(str(skill), errors)
     failed |= report("plugin manifests", check_manifests())
     failed |= report("bundled compose file", *check_bundled_compose())
