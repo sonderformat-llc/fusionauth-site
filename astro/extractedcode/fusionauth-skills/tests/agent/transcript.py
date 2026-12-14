@@ -45,6 +45,9 @@ def parse(lines):
                 if part.get("type") == "tool_use":
                     name = part.get("name", "")
                     event_kind, field = KINDS.get(name, ("mcp" if name.startswith("mcp__") else "tool", None))
+                    if field is None and "command" in part.get("input", {}):
+                        # background and monitor tools run shell commands too
+                        event_kind, field = "command", "command"
                     value = part.get("input", {}).get(field, "") if field else json.dumps(part.get("input", {}))
                     event = {"i": len(run["events"]), "kind": event_kind, "name": name, "input": value,
                              "ok": None, "denied": False, "output": "", "subagent": subagent}

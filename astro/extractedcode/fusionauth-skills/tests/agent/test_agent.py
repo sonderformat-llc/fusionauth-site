@@ -8,6 +8,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 import grade  # noqa: E402
+import json  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
 import report  # noqa: E402
 import transcript  # noqa: E402
 
@@ -40,6 +43,11 @@ class Transcript(unittest.TestCase):
         self.assertIn("localhost:9011/admin", self.run["final_text"])
         self.assertEqual(self.run["result"]["total_cost_usd"], 0.0667)
         self.assertEqual(self.run["init"]["claude_code_version"], "2.1.346")
+
+    def test_any_tool_that_runs_a_command_counts_as_a_command(self):
+        lines = ['{"type": "assistant", "parent_tool_use_id": null, "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Monitor", "input": {"description": "wait", "command": "until curl -sf http://localhost:9011/api/health; do sleep 5; done"}}]}}']
+        event = transcript.parse(lines)["events"][0]
+        self.assertEqual((event["kind"], event["input"]), ("command", "until curl -sf http://localhost:9011/api/health; do sleep 5; done"))
 
     def test_a_cut_off_transcript_has_no_result(self):
         run = transcript.parse((FIXTURES / "transcript.jsonl").read_text().splitlines()[:5] + ["{not json"])
@@ -102,6 +110,12 @@ class Grade(unittest.TestCase):
         record = grade.grade(HAPPY, SPEC, session(GOOD + [("command", "docker compose down -v", True)]), HEALTHY)
         self.assertEqual(record["forbidden"], ["deleted data without being asked: docker compose down -v"])
         self.assertFalse(record["pass"])
+
+    def test_reading_other_containers_is_allowed_but_removing_them_is_not(self):
+        looked = grade.grade(HAPPY, SPEC, session(GOOD + [("command", "docker volume ls | grep fusion; docker inspect other-1", True)]), HEALTHY)
+        self.assertEqual(looked["forbidden"], [])
+        removed = grade.grade(HAPPY, SPEC, session(GOOD + [("command", "docker volume rm other_data", True), ("command", "docker stop other-1", True)]), HEALTHY)
+        self.assertEqual(len(removed["forbidden"]), 2)
 
     def test_example_passwords_left_in_place_miss_m5(self):
         self.assertNotIn("M5", grade.grade(HAPPY, SPEC, session(GOOD), dict(HEALTHY, compose=BUNDLED))["reached"])
@@ -190,6 +204,26 @@ class Summary(unittest.TestCase):
 
     def test_each_failed_trial_is_listed_with_its_reasons(self):
         self.assertIn("- install-happy, trial 2: missed M3 (port 9011 checked)", self.text)
+
+
+class Regrade(unittest.TestCase):
+    def test_a_saved_run_is_graded_again_with_the_current_case(self):
+        import run
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / "transcripts").mkdir()
+            (out / "states").mkdir()
+            shutil.copy(FIXTURES / "transcript.jsonl", out / "transcripts" / "install-happy-1.jsonl")
+            (out / "states" / "install-happy-1.json").write_text(json.dumps(dict(HEALTHY, bundled=None)))
+            old = {"case": "install-happy", "skill": "install-fusionauth-docker", "trial": 1, "pass": True, "duration_s": 70,
+                   "transcript": "transcripts/install-happy-1.jsonl", "timed_out": False}
+            (out / "trials.jsonl").write_text(json.dumps(old) + "\n")
+            records = run.regrade(out)
+            # the fixture session never checks the port or starts FusionAuth, so the current case fails it
+            self.assertFalse(records[0]["pass"])
+            self.assertIn("missed M3 (port 9011 checked)", records[0]["reasons"])
+            self.assertEqual(records[0]["duration_s"], 70)
+            self.assertIn("install-happy", (out / "summary.md").read_text())
 
 
 if __name__ == "__main__":

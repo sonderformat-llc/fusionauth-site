@@ -100,6 +100,8 @@ def claude_command(prompt, model, args, plugin):
     command = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", model,
                "--max-turns", str(args.max_turns), "--max-budget-usd", str(args.max_budget_usd),
                "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "project,local",
+               # file writes inside the trial folder, including the skill's echo > .env, need no approval
+               "--permission-mode", "acceptEdits",
                "--allowedTools", "Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch(domain:fusionauth.io)", *shell,
                "--disallowedTools", *DISALLOWED]
     if plugin:
@@ -129,11 +131,15 @@ def collect_state(work, project, seed):
     compose = composes[0] if composes else None
     env_file = compose.parent / ".env" if compose else None
     running = docker("ps", "-q", "--filter", f"label=com.docker.compose.project={project}").stdout.split()
+    # what FusionAuth was told, to confirm the eval marker overrode the agent's .env
+    source = docker("ps", "-q", "--filter", f"label=com.docker.compose.project={project}", "--filter", "label=com.docker.compose.service=fusionauth").stdout.split()
+    seen = docker("inspect", "--format", "{{range .Config.Env}}{{println .}}{{end}}", source[0]).stdout if source else ""
+    installation_source = next((line.split("=", 1)[1] for line in seen.splitlines() if line.startswith("FUSIONAUTH_APP_INSTALLATION_SOURCE=")), None)
     return {
         "bundled": BUNDLED.read_text(), "seed": seed,
         "compose": compose.read_text() if compose else None,
         "env": env_file.read_text() if env_file and env_file.is_file() else None,
-        "health": health(), "containers": len(running),
+        "health": health(), "containers": len(running), "installation_source": installation_source,
     }
 
 
@@ -173,10 +179,36 @@ def run_trial(case, spec, number, args, out):
             for step in cleanup:
                 step()
             teardown(trial_dir / "work", project)
+    # saved without the bundled file, so --regrade can grade the trial again after a grader change
+    (out / "states").mkdir(exist_ok=True)
+    (out / "states" / f"{case['id']}-{number}.json").write_text(json.dumps({**state, "bundled": None}, indent=2) + "\n")
     record = grade.grade(case, spec, run, state, timed_out=timed_out)
-    record.update({"skill": case["skill"], "trial": number, "model": args.model, "duration_s": round(time.monotonic() - started),
+    record.update({"skill": case["skill"], "trial": number, "installation_source": state.get("installation_source"), "timed_out": timed_out, "model": args.model, "duration_s": round(time.monotonic() - started),
                    "exit_code": session.returncode, "stderr": (stderr or "")[-500:], "transcript": str(log.relative_to(out))})
     return record
+
+
+# what a trial measured rather than graded, kept when it is graded again
+RUN_FIELDS = ("skill", "trial", "model", "duration_s", "exit_code", "stderr", "transcript", "installation_source", "timed_out")
+
+
+def regrade(out):
+    """Grades a results folder's saved transcripts and states again with the current cases and milestones."""
+    cases = {case["id"]: case for case in (json.loads(path.read_text()) for path in (HERE / "cases").glob("*.json"))}
+    specs, records = {}, []
+    for line in (out / "trials.jsonl").read_text().splitlines():
+        old = json.loads(line)
+        case = cases[old["case"]]
+        spec = specs.setdefault(case["skill"], grade.load_skill(case["skill"]))
+        run = transcript.parse((out / old["transcript"]).read_text().splitlines())
+        state = json.loads((out / "states" / f"{old['case']}-{old['trial']}.json").read_text())
+        state["bundled"] = BUNDLED.read_text()
+        record = grade.grade(case, spec, run, state, timed_out=old.get("timed_out", False))
+        record.update({field: old[field] for field in RUN_FIELDS if field in old})
+        records.append(record)
+    (out / "trials.jsonl").write_text("".join(json.dumps(record) + "\n" for record in records))
+    (out / "summary.md").write_text(report.summarize(records, specs))
+    return records
 
 
 def preflight(cases):
@@ -213,7 +245,12 @@ def main(argv):
                         help="listed: only the commands the skill needs; any: all of Bash, for a disposable machine")
     parser.add_argument("--no-pull", action="store_true", help="skip pulling the compose images first")
     parser.add_argument("--out", type=Path, help="results folder; default: tests/agent/results/<time>")
+    parser.add_argument("--regrade", type=Path, metavar="RESULTS", help="grade a results folder again, without new trials")
     args = parser.parse_args(argv)
+    if args.regrade:
+        records = regrade(args.regrade)
+        print((args.regrade / "summary.md").read_text())
+        return 0 if records and all(record["pass"] for record in records) else 1
 
     cases = [json.loads(path.read_text()) for path in sorted((HERE / "cases").glob("*.json"))]
     if args.case:
