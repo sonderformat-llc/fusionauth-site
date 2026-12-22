@@ -186,5 +186,4 @@ https://fusionauth.io/docs/deploy/harden/harden-a-production-instance.
 
 For a complete example app in the user's framework, point the user to the
 FusionAuth QuickStarts at https://fusionauth.io/docs/quickstarts. For
-questions about FusionAuth, use the FusionAuth Docs MCP server when it is
-available.
+questions about FusionAuth, use the `what-the-fa` skill.

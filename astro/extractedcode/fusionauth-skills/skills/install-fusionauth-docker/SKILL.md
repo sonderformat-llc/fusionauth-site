@@ -260,8 +260,7 @@ user can read https://fusionauth.io/docs/get-started/install.
    haven't yet.
 
    To add login to an application, use the `integrate-fusionauth` skill. For
-   follow-up questions, use the FusionAuth Docs MCP server when it is
-   available.
+   follow-up questions, use the `what-the-fa` skill.
 
 To stop FusionAuth, run `docker compose down`. To also delete its data, run
 `docker compose down -v`, but only when the user asks for that.
