@@ -173,35 +173,74 @@ user can read https://fusionauth.io/docs/get-started/install.
      control. The Local development Application accepts any redirect URL on
      `localhost` or `127.0.0.1`, so it only suits a development instance.
 
-9. Start the containers:
+9. When step 2 found an existing FusionAuth install, skip the download and
+   start the containers. Otherwise, download the images first. The download
+   can take several minutes, and many harnesses stop a shell command after
+   about two minutes. Give the command a timeout of at least 10 minutes, or
+   run it in the background and wait for it to finish:
+
+   ```shell
+   docker compose pull
+   ```
+
+   When a time limit stops the command, run the command again, up to 3 runs
+   in all. When a time limit also stops the third run, tell the user the
+   download keeps timing out. Ask the user to run `docker compose pull` in a
+   terminal in the install directory, then ask you to continue, and stop.
+   When the command fails with an error, show the user the error, and stop.
+
+   Then start the containers:
 
    ```shell
    docker compose up -d
    ```
 
-   If the command fails, show the user the error, and stop.
+   The command waits until PostgreSQL and OpenSearch report healthy, which
+   takes a minute or two. Give the command a timeout of at least 10
+   minutes, or run it in the background and wait for it to finish. When a
+   time limit stops the command, run the command again, up to 3 runs in
+   all. When the command fails with an error, or when a time limit also
+   stops the third run, run `docker compose ps -a` and
+   `docker compose logs --tail 50 db search`, show the user the relevant
+   errors, and stop.
 
 10. Wait for FusionAuth to report healthy. The first start can take a few
-   minutes while Docker pulls images. The command polls the Health API 60
-   times, 5 seconds apart, and exits with an error when FusionAuth never
-   answers:
+    minutes. Each run of the block below polls the Health API every 5
+    seconds for up to about 100 seconds, and stops early when the
+    FusionAuth container isn't running. Give the block a timeout of at
+    least 3 minutes:
 
    ```shell
+   container="$(docker compose ps -aq fusionauth)"
+   status() { docker inspect -f '{{.State.Status}}' "$container" 2>/dev/null; }
+   restarts() { docker inspect -f '{{.RestartCount}}' "$container" 2>/dev/null; }
+   before="$(restarts)"
    healthy=0
-   for attempt in $(seq 60); do
+   stopped=0
+   for attempt in $(seq 10); do
      if curl -fs -o /dev/null --max-time 5 http://localhost:9011/api/health; then
        healthy=1
-       echo "FusionAuth is healthy"
+       break
+     fi
+     if [ "$(status)" != running ] || [ "$(restarts)" != "$before" ]; then
+       stopped=1
        break
      fi
      sleep 5
    done
+   if [ "$healthy" -eq 1 ]; then echo "FusionAuth is healthy"
+   elif [ "$stopped" -eq 1 ]; then echo "FusionAuth isn't running"
+   else echo "Not healthy yet"; fi
    [ "$healthy" -eq 1 ]
    ```
 
-   When the command doesn't print `FusionAuth is healthy`, run
-   `docker compose ps` and `docker compose logs fusionauth`, show the user the
-   relevant errors, and stop.
+    When a time limit stops the block before the block prints anything,
+    treat the run as `Not healthy yet`.
+
+    When the block prints `Not healthy yet`, run the block again, up to 6
+    runs in all. When the block prints `FusionAuth isn't running`, or after
+    the sixth run, run `docker compose logs --tail 100 fusionauth`, show the
+    user the relevant errors, and stop.
 
 11. Tell the user that FusionAuth is running, and give the full path of the
    directory that holds `docker-compose.yml` and `.env`. The
