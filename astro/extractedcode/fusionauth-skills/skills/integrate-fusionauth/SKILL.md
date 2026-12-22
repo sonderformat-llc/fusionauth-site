@@ -53,34 +53,73 @@ authorization code flow. Everything the app needs is in this skill.
 
    For any other instance, or when the check prints nothing, ask the user to
    log in to the Admin UI at `<instance URL>/admin` and create an Application.
-   Ask the user to add the redirect URL and the app's post-logout URL to
-   **Authorized redirect URLs**, and to register the user who tests the login
-   for the Application. Then ask for the Application's client Id, which isn't
-   a secret. The client secret is on the Application's OAuth tab.
+   Ask the user to set these fields on the Application:
+
+   * **Authorized redirect URLs**, on the OAuth tab: the redirect URL and the
+     app's post-logout URL.
+   * **Client Authentication**, on the OAuth tab: keep `Required` for a
+     server-rendered web app or an API. For a single-page or native app, which
+     can't keep a secret, choose `Not required`, and set **PKCE** to
+     `Required`. Don't choose `Not required when using PKCE`, because
+     FusionAuth then still needs the client secret to refresh a token.
+   * **Access token signing key** and **Id token signing key**, on the
+     JWT tab: turn on JWT, and choose an RSA or EC key for
+     both. With an HMAC key, `/.well-known/jwks.json` doesn't publish the
+     key, and FusionAuth signs the Id token with the client secret, which a
+     single-page or native app doesn't have. When no RSA or EC key exists,
+     create one under Settings -> Key Master with Generate RSA key pair.
+
+   Then ask for the Application's client Id, which isn't a secret. A
+   server-rendered app's client secret is on the same OAuth tab.
+
+   For any instance, check the issuer in the discovery document,
+   `<instance URL>/.well-known/openid-configuration`. When the Application
+   isn't in the default Tenant, ask for the Id of the Application's Tenant,
+   which isn't a secret, and use
+   `<instance URL>/.well-known/openid-configuration/<Tenant Id>`. The check
+   sends no credentials:
+
+   ```shell
+   curl -fsS "<discovery document URL>" | grep -o '"issuer" *: *"[^"]*"'
+   ```
+
+   The issuer must be the instance URL with no trailing slash, such as
+   `"issuer" : "http://localhost:9011"`. Most OpenID Connect libraries reject
+   a discovery document whose issuer isn't the instance URL. Older FusionAuth
+   versions set a new Tenant's issuer is `acme.com`, and an updated instance
+   keeps that issuer, so the check can fail on an instance that has been
+   updated. When the issuer doesn't match, ask the user to set **Issuer** on
+   the General tab of the Tenant in the Admin UI to the instance URL. Changing
+   the issuer affects every app that already uses the Tenant, so ask the user
+   to check those apps first. When the user keeps the old issuer, tell them
+   the library may reject it, and don't turn off the library's issuer check.
 
 4. Configure the library from step 3. Don't write the OAuth flow by hand.
    Use these values:
 
-   * Discovery document:
-     `<instance URL>/.well-known/openid-configuration`. Prefer discovery over
-     typing each endpoint. When the user says the Application isn't in the
-     default Tenant, ask for the Id of the Application's Tenant, which isn't
-     a secret, and use
-     `<instance URL>/.well-known/openid-configuration/<Tenant Id>`.
+   * Discovery document: the URL from step 3. Prefer discovery to typing
+     each endpoint.
    * Client Id: the client Id from step 3.
    * Client secret: ask the user to copy the client secret from step 3 into
      the app's secrets file, under the name the library reads. Don't ask for
      the secret, and don't read the value yourself. A single-page or native
      app needs no client secret.
    * Scopes: `openid email profile offline_access`. The `offline_access`
-     scope returns a refresh token.
+     scope returns a refresh token. A single-page or native app that uses
+     the Local development Application leaves out `offline_access`, because
+     that Application needs the client secret to refresh a token. When the
+     access token expires, the app sends the user through login again, and
+     FusionAuth skips the password prompt while the user's FusionAuth
+     session lasts. When the app needs refresh tokens, ask the user to create
+     an Application with **Client Authentication** set to `Not required`, as
+     in step 3.
    * PKCE: use PKCE with the `S256` method. A single-page or native app must
      use PKCE.
 
 5. Handle tokens, logout, and sign-up:
 
-   * ID and access tokens: use the ID token to identify the user in the app.
-     Send the access token to APIs. Never send the ID token to an API as a
+   * ID and access tokens: use the Id token to identify the user in the app.
+     Send the access token to APIs. Never send the Id token to an API as a
      credential.
    * Token storage: in a single-page app, keep tokens out of `localStorage`.
      Prefer a backend that keeps tokens in `HttpOnly` cookies. For the
@@ -94,28 +133,36 @@ authorization code flow. Everything the app needs is in this skill.
      authorized redirect URLs.
    * Sign-up: the Local development Application's login page links to a
      registration form. For another Application that needs sign-up, ask the
-     user to turn on self-service registration on the Application's
-     Registration tab.
+     user to set **Registration mode** to `Create registration` on the
+     Application's Registration tab.
 
-6. When the app is an API, or the app sends the access token to its own API,
-   validate each access token with a JWT library. Check the signature
-   against the keys at `<instance URL>/.well-known/jwks.json`, and check the
-   `iss`, `aud`, and `exp` claims. The `aud` claim is the client Id. Never
-   trust a token that you decode without verifying it. For authorization,
-   check the `roles` claim, which lists the user's roles for the
-   Application. Ask the user to create roles on the Application's Roles tab,
-   and to assign roles on each user's registration.
+6. When the app or its API reads an access token, validate the token with
+   a JWT library. Check the signature against the keys at
+   `<instance URL>/.well-known/jwks.json`, and check the `iss`, `aud`, and
+   `exp` claims. The `aud` claim is the client Id. Never trust a token that
+   you decode without verifying it. For authorization, check the `roles`
+   claim, which lists the user's roles for the Application. Ask the user to
+   create roles on the Application's Roles tab, and to assign roles on each
+   user's Registration.
 
-7. Check that the user has a registration for the Application. FusionAuth
-   issues tokens to any user in the Tenant, including users without a
-   registration. The access token has the `applicationId` claim only when
-   the user has a registration, and the ID token never has the claim. In
-   the app or API, reject an access token whose `applicationId` claim
-   doesn't match the client Id. When users don't sign up for the
-   Application themselves, also ask the user to turn on Require
-   registration to complete OAuth authorization on the Application's OAuth
-   tab, so FusionAuth stops unregistered users at login. For the details,
-   see https://fusionauth.io/docs/concepts/authentication-authorization.
+7. Check that the user has a Registration for the Application. Unless the
+   Application requires a Registration, FusionAuth issues tokens to any
+   user in the Tenant. The access token has the `applicationId` claim only
+   when the user has a Registration, and the Id token never has the claim.
+
+   * In the app and its API, reject an access token whose `applicationId`
+     claim doesn't match the client Id. A server-rendered app validates the
+     access token from the token response as in step 6, and checks the
+     claim, even when the app sends no access token to an API.
+   * When users don't sign up for the Application themselves, also ask the
+     user to turn on **Require registration to complete OAuth
+     authorization** on the Application's OAuth tab, so FusionAuth stops
+     users without a Registration at login. When **Registration mode** is
+     `Create registration`, FusionAuth creates the Registration at login,
+     and the setting has no effect.
+
+   For how the settings combine, see
+   https://fusionauth.io/docs/concepts/authentication-authorization.
 
 8. Keep the client secret out of source control. Check that `.gitignore`
    covers the file that holds the client secret.
