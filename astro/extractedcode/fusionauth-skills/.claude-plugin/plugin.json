@@ -2,7 +2,7 @@
   "name": "fusionauth",
   "displayName": "FusionAuth",
   "version": "1.72.2",
-  "description": "Install FusionAuth locally with Docker, add FusionAuth login to an app with OpenID Connect, and answer FusionAuth questions from the docs through the FusionAuth Docs MCP server.",
+  "description": "Install FusionAuth locally with Docker, add FusionAuth login to an app with OpenID Connect, manage a FusionAuth instance through the FusionAuth API MCP server, and answer FusionAuth questions from the docs through the FusionAuth Docs MCP server.",
   "author": {
     "name": "FusionAuth",
     "url": "https://fusionauth.io"

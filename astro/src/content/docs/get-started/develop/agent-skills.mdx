@@ -1,7 +1,7 @@
 ---
 title: Agent Skills
 htmlTitle: FusionAuth Agent Skills
-description: Learn how to install the FusionAuth agent skills, which let an AI agent install FusionAuth and add FusionAuth login to your app.
+description: Learn how to install the FusionAuth agent skills, which let an AI agent install FusionAuth, add login to your app, manage your instance, and answer questions.
 tags: agent skills, ai agent, claude code, codex, cursor, mcp server, quickstart, install, developer tools
 relatedPinFirst: get-started/develop/docs-mcp-server
 ---
@@ -11,6 +11,8 @@ FusionAuth publishes agent skills in the [FusionAuth/fusionauth-skills](https://
 
 * `install-fusionauth-docker` installs and runs FusionAuth on your machine with Docker Compose, including PostgreSQL and OpenSearch, and then confirms that FusionAuth is healthy.
 * `integrate-fusionauth` adds FusionAuth login to your existing app with [[OIDC::OpenID Connect]] and your framework's standard library. The skill works with FusionAuth on your machine or on a hosted instance.
+* `manage-fusionauth` looks up and changes Tenants, Applications, Users, and other settings in your FusionAuth instance through the [Local API MCP Server](/docs/get-started/develop/local-api-mcp-server).
+* `what-the-fa` answers questions about FusionAuth from the [Docs MCP Server](/docs/get-started/develop/docs-mcp-server), with a link to the source of each fact.
 
 ## Prerequisites
 
@@ -19,6 +21,7 @@ The skills require the following:
 * An agent that runs commands on your machine, such as Claude Code, Codex, or Cursor, in a POSIX shell, as on macOS, Linux, or WSL.
 * [Node.js](https://nodejs.org/) `22.20` or later, to run the `skills` CLI.
 * [Docker](https://docs.docker.com/get-started/get-docker/) 23 or later, for `install-fusionauth-docker`.
+* An [API Key](/docs/apis/authentication#create-an-api-key) for your FusionAuth instance, for `manage-fusionauth`.
 
 ## Install the Skills
 
@@ -26,7 +29,7 @@ The [`skills` CLI](https://github.com/vercel-labs/skills) installs skills from a
 
 <InstallAgentSkills />
 
-The CLI asks which skills and agents to install. To install both skills for Claude Code without the prompts, run the following command:
+The CLI asks which skills and agents to install. To install all the skills for Claude Code without the prompts, run the following command:
 
 ```shell-session
 npx skills add FusionAuth/fusionauth-skills --agent claude-code --yes
@@ -48,6 +51,14 @@ To add FusionAuth login to your app:
 
 <AgentPrompt copyButton="field" prompt="Add FusionAuth login to this app." />
 
+To change something in your FusionAuth instance:
+
+<AgentPrompt copyButton="field" prompt="Add a role named editor to the Pied Piper Application." />
+
+To ask a question about FusionAuth:
+
+<AgentPrompt copyButton="field" prompt="What is the default access token lifetime in FusionAuth?" />
+
 `install-fusionauth-docker` asks for an email address for the admin user. The skill writes a [[Kickstart]] file that creates the admin user and a Local development Application on the first start. The skill stores the email address, a random admin password, and a random client secret in the `.env` file next to `docker-compose.yml`. After the skill finishes, log in to the Admin UI at `http://localhost:9011/admin` with that email address and password. Keep `.env` and the `kickstart` directory out of source control.
 
 The Kickstart file gives the Local development Application the following settings:
@@ -67,7 +78,18 @@ Because the Application accepts any loopback redirect URL, use the Application o
 
 `integrate-fusionauth` configures the app with the Local development Application when the app's redirect URL is on `localhost` or `127.0.0.1`. The skill asks you to copy the client secret from `.env` into your app's secrets file yourself, so the secret doesn't pass through the agent. For a hosted FusionAuth instance, or a redirect URL that the Local development Application doesn't accept, such as a mobile app's custom scheme, the skill asks for your instance URL and asks you to create an Application in the Admin UI. For a complete example app in your framework, see the [QuickStarts](/docs/quickstarts/).
 
-`integrate-fusionauth` answers follow-up questions with the [Docs MCP Server](/docs/get-started/develop/docs-mcp-server) when your agent has the server. The `skills` CLI installs only the skills, so add the Docs [[MCP]] server to your agent separately.
+`manage-fusionauth` needs the Local API [[MCP]] server, which the `skills` CLI doesn't install. The first time, the skill picks the smallest set of tools for your request, lists the endpoints that the API Key needs, and gives you the command to connect the server. Run the command in your own terminal, so the API Key doesn't pass through the agent. Then restart the agent, and repeat the request.
+
+The skill reads each object before and after a change, because the server can drop a field and still report success. The skill asks for your approval before the following changes:
+
+* Any change to an instance that you haven't confirmed as a development instance.
+* A delete, a deactivation, or a change that removes values or replaces a whole object.
+* A change to a Tenant or to the system configuration.
+* A change that sends an email or a message to a user.
+
+API responses can include secrets, such as an Application's client secret, and the agent sees the responses. To limit what the agent can read and change, limit the API Key to the endpoints you need.
+
+`what-the-fa` checks each default, limit, field name, version, and plan in the answer against a passage from the docs, and drops facts that no source states. The `skills` CLI installs only the skills, not the Docs [[MCP]] server. Without the server, `what-the-fa` calls the server with `curl`, or reads the docs from [`llms.txt`](/llms.txt). The skill sends only your question, never secrets or personal data from your code. To give your agent the server's tools directly, see [Connect Your MCP Client](/docs/get-started/develop/docs-mcp-server#connect-your-mcp-client).
 
 ## Update the Skills
 

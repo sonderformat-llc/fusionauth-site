@@ -9,6 +9,8 @@ The plugin contains the following components:
 
 * The `install-fusionauth-docker` skill installs FusionAuth with Docker Compose, including PostgreSQL and OpenSearch. The skill writes a Kickstart file that creates an admin user and a Local development Application, and confirms that FusionAuth is healthy.
 * The `integrate-fusionauth` skill adds FusionAuth login to your app with OpenID Connect and your framework's standard library.
+* The `manage-fusionauth` skill looks up and changes Tenants, Applications, Users, and other settings in a running FusionAuth instance through the FusionAuth API MCP server, which you connect with your own API key.
+* The `what-the-fa` skill answers questions about FusionAuth from the Docs MCP server, and checks each fact in the answer against a source passage.
 * The FusionAuth Docs MCP server answers questions about FusionAuth from the FusionAuth docs, YouTube channel, community forum, GitHub issues, and Terraform provider code.
 
 ## Use the Plugin
@@ -17,7 +19,9 @@ To install FusionAuth, ask your agent to install or run FusionAuth on your machi
 
 To add login to an app, ask your agent to add FusionAuth login to your app, such as "Add FusionAuth login to my Next.js app." The skill configures your framework's standard OpenID Connect library, and asks you to copy the client secret into your app's secrets file yourself. With FusionAuth from the install skill, the skill uses the Local development Application. With a hosted FusionAuth instance, or a redirect URL that the Local development Application doesn't accept, the skill asks for your instance URL and asks you to create an Application in the Admin UI.
 
-To learn about FusionAuth, ask a question such as "How do I add Login with Google to a FusionAuth application?" The agent queries the FusionAuth Docs MCP server and answers with links to the docs.
+To manage a FusionAuth instance, ask for the change, such as "Add an editor role to the Pied Piper Application." The `manage-fusionauth` skill uses the [FusionAuth API MCP server](https://fusionauth.io/docs/get-started/develop/local-api-mcp-server), which the plugin doesn't include, because the server needs an API key for your instance. The first time, the skill gives you the command to connect the server, and you enter the key in your own terminal. The skill reads each object before and after a change. The skill asks for your approval before a change to an instance that you haven't confirmed as a development instance, before a delete, before a change that replaces or removes existing values, and before a change to a whole Tenant.
+
+To learn about FusionAuth, ask a question such as "How do I add Login with Google to a FusionAuth application?" The `what-the-fa` skill queries the FusionAuth Docs MCP server and answers with links to the docs. When your agent doesn't have the MCP server, such as after `npx skills add`, the skill calls the server with `curl`, or reads the docs from `https://fusionauth.io/llms.txt`.
 
 ## Data
 
@@ -31,6 +35,8 @@ The install skill sets the optional `INSTALLATION_SOURCE` environment variable t
 
 The integration skill loads the public FusionAuth login page at `http://localhost:9011/oauth2/authorize`, with no credentials, to check for the Local development Application. The skill installs an OpenID Connect library for your framework from your language's package registry.
 
-The MCP server sends your questions to `https://ai.fusionauth.io/mcp/docs?client=plugin`. The MCP server needs no account or sign-in.
+The `manage-fusionauth` skill uses an API key that you create. Your MCP client stores the key in its configuration file, and the API MCP server runs on your machine and sends the key only to your FusionAuth instance. Your agent sees the API responses, which can include user data and secrets such as an Application's client secret. The skill keeps secrets out of its messages and out of the files it writes. To limit what your agent can see and change, limit the API key's endpoints.
+
+The Docs MCP server sends your questions to `https://ai.fusionauth.io/mcp/docs?client=plugin`. Without the MCP server, the `what-the-fa` skill sends your questions to `https://ai.fusionauth.io/mcp/docs?client=skill` with `curl`. The skill keeps secrets, tokens, and personal data from your code out of the questions. The server needs no account or sign-in.
 
 For how FusionAuth handles your data, see the [FusionAuth Privacy Policy](https://fusionauth.io/privacy-policy).
