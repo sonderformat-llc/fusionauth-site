@@ -207,11 +207,12 @@ user can read https://fusionauth.io/docs/get-started/install.
 10. Wait for FusionAuth to report healthy. The first start can take a few
     minutes. Each run of the block below polls the Health API every 5
     seconds for up to about 100 seconds, and stops early when the
-    FusionAuth container isn't running. Give the block a timeout of at
-    least 3 minutes:
+    FusionAuth container isn't running. When the compose tool can't look up
+    the container, as with `podman-compose`, the block only polls. Give the
+    block a timeout of at least 3 minutes:
 
    ```shell
-   container="$(docker compose ps -aq fusionauth)"
+   container="$(docker compose ps -aq fusionauth 2>/dev/null)"
    status() { docker inspect -f '{{.State.Status}}' "$container" 2>/dev/null; }
    restarts() { docker inspect -f '{{.RestartCount}}' "$container" 2>/dev/null; }
    before="$(restarts)"
@@ -222,7 +223,8 @@ user can read https://fusionauth.io/docs/get-started/install.
        healthy=1
        break
      fi
-     if [ "$(status)" != running ] || [ "$(restarts)" != "$before" ]; then
+     if [ -n "$container" ] &&
+       { [ "$(status)" != running ] || [ "$(restarts)" != "$before" ]; }; then
        stopped=1
        break
      fi
