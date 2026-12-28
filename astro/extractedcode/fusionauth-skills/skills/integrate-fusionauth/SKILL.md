@@ -178,9 +178,12 @@ server, so verification and password reset emails don't send until the user
 sets up SMTP on the Tenant.
 
 Before production, tell the user to create a separate Application with exact
-HTTPS redirect URLs instead of using the Local development Application, and
-to turn on one-time use refresh tokens on the Tenant, when the library
-handles refresh token rotation. For the checklists, see
+HTTPS redirect URLs instead of using the Local development Application. When
+the library handles refresh token rotation, also tell the user to set
+**Refresh token usage** to `One-time use` on the JWT tab of that Application.
+Step 3 turns on the Application's own JWT settings, which override the
+Tenant's, so the same setting on the Tenant has no effect. For the checklists,
+see
 https://fusionauth.io/docs/security/clients/oauth-client-security and
 https://fusionauth.io/docs/deploy/harden/harden-a-production-instance.
 
