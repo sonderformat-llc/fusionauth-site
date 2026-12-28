@@ -35,8 +35,9 @@ states the fact, and the answer links to that source.
 
      The result is the JSON on the `data:` line.
    * Otherwise, read https://fusionauth.io/llms.txt and follow its links to
-     the docs pages. Every docs page has a markdown version at the page URL
-     plus `.md`.
+     the docs pages. Every docs page has a markdown version. To get its URL,
+     remove any `#` anchor and trailing slash from the page URL, and add
+     `.md`, such as https://fusionauth.io/docs/apis/users.md.
 
    The server is public. Write each query from FusionAuth concepts only, and
    keep secrets, tokens, API keys, and personal data from the user's code or
