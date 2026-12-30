@@ -18,22 +18,8 @@ states the fact, and the answer links to that source.
 
    * When you have the `ask_fusionauth_question` and
      `search_fusionauth_sources` tools, under any server prefix, use them.
-   * Otherwise, when you can run a shell, call the same tools with `curl`.
-     The server needs no sign-in and no session. Set `name` to the tool, and
-     write the query as a JSON string, with `"` and `\` escaped:
-
-     ```shell
-     curl -sS 'https://ai.fusionauth.io/mcp/docs?client=skill' \
-       -H 'Content-Type: application/json' \
-       -H 'Accept: application/json, text/event-stream' \
-       --data-binary @- <<'EOF'
-     {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-      "params": {"name": "search_fusionauth_sources",
-                 "arguments": {"query": "<search terms>"}}}
-     EOF
-     ```
-
-     The result is the JSON on the `data:` line.
+   * Otherwise, when you can run a shell, call the same tools with `curl`, as
+     shown in "Call the Server with curl" below.
    * Otherwise, read https://fusionauth.io/llms.txt and follow its links to
      the docs pages. Every docs page has a markdown version. To get its URL,
      remove any `#` anchor and trailing slash from the page URL, and add
@@ -82,3 +68,22 @@ states the fact, and the answer links to that source.
 
    The answer is done when every part of the question is answered or marked
    as not covered, and every fact in the answer is grounded and linked.
+
+## Call the Server with curl
+
+The server needs no sign-in and no session. Set `name` to the tool, and write
+the query as a JSON string, with `"` and `\` escaped:
+
+```shell
+curl -sS 'https://ai.fusionauth.io/mcp/docs?client=skill' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  --data-binary @- <<'EOF'
+{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+ "params": {"name": "search_fusionauth_sources",
+            "arguments": {"query": "<search terms>"}}}
+EOF
+```
+
+The result is the JSON on the `data:` line. Keep the last `EOF` at the start
+of its line, or the shell sends a broken request.
