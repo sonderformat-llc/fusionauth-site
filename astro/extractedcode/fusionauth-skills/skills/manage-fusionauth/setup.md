@@ -21,10 +21,13 @@ configuration file.
    |---|---|
    | `retrieve,search` | Reading. Always include both. |
    | `create` | Creating objects. |
-   | `patch` | Changing fields, and adding values to arrays. |
-   | `update` | Removing or replacing values in arrays. |
+   | `patch` | Changing fields, adding values to arrays, and removing values from the arrays that a patch replaces, such as redirect URLs. |
+   | `update` | Clearing fields, and removing or replacing values in every other array. |
    | `delete` | Deactivating and deleting objects. |
    | `other` | Everything else, such as registering users, generating keys, and sending emails. |
+
+   For the arrays that a patch replaces, see "Patch Rules" in
+   [SKILL.md](SKILL.md).
 
    The two read groups take about 17,000 tokens of tool definitions. Adding
    `create` and `patch` takes about 142,000. When the user's client loads
@@ -51,14 +54,17 @@ configuration file.
    the user to paste the key and press Enter, and doesn't show the key:
 
    ```shell
-   read -rs key && claude mcp add fusionauth-api -e API_KEY_APIKEYAUTH="$key" -e API_BASE_URL='<instance URL>' -e USE_TOOLS='<groups>' -- npx -y @fusionauth/mcp-api; unset key
+   bash -c 'read -rs key && claude mcp add fusionauth-api -e API_KEY_APIKEYAUTH="$key" -e API_BASE_URL="<instance URL>" -e USE_TOOLS="<groups>" -- npx -y @fusionauth/mcp-api@1.0.1'
    ```
+
+   Keep `bash -c`, because `read -rs` doesn't hide the key in every shell.
+   Keep the version, so that `npx` doesn't run a newer release with the key.
 
    For another client, point the user to
    https://fusionauth.io/docs/get-started/develop/local-api-mcp-server, and
-   give the values for `API_BASE_URL` and `USE_TOOLS`. The client stores the
-   key in its configuration file, so the user keeps that file out of source
-   control.
+   give the values for `API_BASE_URL` and `USE_TOOLS`. For the package, give
+   `@fusionauth/mcp-api@1.0.1`. The client stores the key in its configuration
+   file, so the user keeps that file out of source control.
 
 6. Ask the user to restart the agent and to repeat the request. The tools load
    when the agent starts.
