@@ -37,6 +37,7 @@ configuration file.
    * `GET` on `/api/tenant`, for every request.
    * `GET` on the endpoint of each object that you read or change, such as
      `/api/application`. Every change reads the object before and after.
+   * `GET` on `/api/webhook`, when the request needs `update` on a Tenant.
    * `POST` on the search endpoints, such as `/api/application/search`.
    * The method and endpoint of each change, such as `PATCH` on
      `/api/application`.

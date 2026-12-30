@@ -58,23 +58,42 @@ so every write is a round trip: read the object, change it, and read it back.
    * To make a change that a patch can't, use an `update` tool. An update
      replaces the whole object, so send the full object from step 3 with your
      change applied. An update erases every field that you leave out, that the
-     tool's input schema lacks, or that the API hides when you read the
-     object. For example, a User hides the secret of an `authenticator` method
-     in `twoFactor.methods`. When the object has a value in such a field,
-     treat the change as one the tools can't make.
+     tool's input schema lacks, that the API hides when you read the object,
+     or that is a map the server empties (step 5). For example, a User hides
+     the secret of an `authenticator` method in `twoFactor.methods`, and the
+     server empties a Webhook's `headers`. When the object has a value in such
+     a field, treat the change as one the tools can't make.
 
-     Some values sit next to the object in the request, not inside it.
-     `updateGroupWithId` reads the Group's roles from `roleIds`, next to
-     `group`, so fill `roleIds` with every role Id in `group.roles` that the
-     Group keeps.
+     The following updates also erase data that the object in the request
+     doesn't show:
+
+     * `updateTenantWithId` unlinks the Tenant from every Webhook that
+       `webhookIds`, next to `tenant`, leaves out. Before the update, call
+       `retrieveWebhook`, and fill `webhookIds` with the Id of each Webhook
+       that has `global` set to `false` and the Tenant in `tenantIds`. When
+       you can't read the Webhooks, stop, and tell the user that the key needs
+       `GET` on `/api/webhook`. After the update, read the Webhooks again, and
+       check that each one still lists the Tenant.
+     * `updateGroupWithId` reads the Group's roles from `roleIds`, next to
+       `group`. Fill `roleIds` with every role Id in `group.roles` that the
+       Group keeps.
+     * `updateGroupMembersWithId` replaces the whole membership of the Group,
+       although its description says "Creates a member in a group." To add a
+       member, use `createGroupMembersWithId`. To change a member, send every
+       member of the Group, from all pages of `searchGroupMembersWithId`.
    * To delete an object, use a `delete` tool. A tool with a `hardDelete`
      parameter, such as `deleteUserWithId`, deactivates the object unless
      `hardDelete` is `true`. A tool without the parameter deletes
      permanently, and `deleteTenantWithId` also deletes the Tenant's
-     Applications and Users. Before `deleteUserBulk` changes anything, run it
-     with `dryRun` set to `true`, look up the users that it returns, and show
-     the user the count and the Tenants. Then delete by `userIds`, so the
-     delete matches what the user approved.
+     Applications and Users.
+
+     For `deleteUserBulk`, put every parameter inside `requestBody`, because
+     the tool has a second `dryRun` and `hardDelete` outside it. First, run a
+     preview with `requestBody.dryRun` set to `true`. When the response
+     doesn't have `dryRun` set to `true`, the users may be deleted already, so
+     stop, and tell the user. Otherwise, look up the users in the response,
+     and show the user the count and the Tenants. Then delete by
+     `requestBody.userIds`, so the delete matches what the user approved.
 
    When the tool isn't available, the connection leaves out its group. Follow
    "Change the Connection" in [setup.md](setup.md), and stop.
@@ -85,10 +104,12 @@ so every write is a round trip: read the object, change it, and read it back.
    empty request without it.
 
    The tools can't make some changes. `data` fields accept only objects as
-   values, not strings or numbers, and the server drops the entries of
-   localized maps, such as `localizedSubjects` and `localizedMessages`. For a
-   change that the tools can't make, tell the user why, and give the steps in
-   the Admin UI instead. For the steps, use the `what-the-fa` skill.
+   values, not strings or numbers. The server also empties some maps: the
+   `headers` of a Webhook, the `countryMinimumAgeForSelfConsent` of a Consent,
+   and every localized map, such as `localizedSubjects` and
+   `localizedMessages`. For a change that the tools can't make, tell the user
+   why, and give the steps in the Admin UI instead. For the steps, use the
+   `what-the-fa` skill.
 
 6. Get the user's approval when the change does any of the following:
 
@@ -142,7 +163,8 @@ A patch treats an array in one of the following ways:
   * In a Messenger: `messageTypes`.
 * Ignores the array. For `application.roles`, `application.scopes`, and
   `user.memberships`, use the tools for Application roles, OAuth scopes, and
-  Group members, such as `createApplicationRole`.
+  Group members, such as `createApplicationRole` and
+  `createGroupMembersWithId`.
 * Appends to the array, for every other array. Send only the new values,
   because repeating a value can cause an error. To remove a value, or to
   change an object that is already in the array, use an `update` tool.
