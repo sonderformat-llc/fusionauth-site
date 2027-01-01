@@ -3,8 +3,8 @@ name: manage-fusionauth
 description: Manage a running FusionAuth instance through the FusionAuth API MCP
   server. Use when the user asks to look up, create, change, or delete
   something in their instance, such as a Tenant, Application, User, role, or
-  Identity Provider, to audit the instance's settings, or to export them to a
-  Kickstart or Terraform file.
+  Identity Provider, or to audit the instance against recommended settings,
+  OAuth 2.1, or signing key guidance.
 ---
 
 # Manage a FusionAuth Instance
@@ -13,6 +13,12 @@ The FusionAuth API MCP server, `@fusionauth/mcp-api`, has a tool for each
 FusionAuth API operation, such as `retrieveTenantsWithId` and
 `patchApplicationWithId`. The server reports some failed writes as successes,
 so every write is a round trip: read the object, change it, and read it back.
+
+To audit the instance against recommended settings, OAuth 2.1, or signing key
+guidance, follow [audit.md](audit.md), next to this file, instead of the steps
+below. An audit doesn't need the MCP server. For a question about one setting,
+such as which Applications allow wildcard redirect URLs, follow the steps
+below.
 
 1. Find the `retrieveTenantsWithId` tool, under any server prefix. When your
    harness loads tools on demand, search for the tool by name. When you don't

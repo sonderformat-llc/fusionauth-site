@@ -21,13 +21,15 @@ To add login to an app, ask your agent to add FusionAuth login to your app, such
 
 To manage a FusionAuth instance, ask for the change, such as "Add an editor role to the Pied Piper Application." The `manage-fusionauth` skill uses the [FusionAuth API MCP server](https://fusionauth.io/docs/get-started/develop/local-api-mcp-server), which the plugin doesn't include, because the server needs an API key for your instance. The first time, the skill gives you the command to connect the server, and you enter the key in your own terminal. The skill reads each object before and after a change. The skill asks for your approval before a change to an instance that you haven't confirmed as a development instance, before a delete, before a change that replaces or removes existing values, and before a change to a whole Tenant.
 
+To audit an instance, ask for a check against recommended settings, OAuth 2.1, or signing key guidance, such as "Audit my FusionAuth instance against OAuth 2.1." The `manage-fusionauth` skill gives you commands for the [FusionAuth CLI](https://fusionauth.io/docs/cli/audit), which you run in your own terminal with your own API key, and explains the reports.
+
 To learn about FusionAuth, ask a question such as "How do I add Login with Google to a FusionAuth application?" The `what-the-fa` skill queries the FusionAuth Docs MCP server and answers with links to the docs. When your agent doesn't have the MCP server, such as after `npx skills add`, the skill calls the server with `curl`, or reads the docs from `https://fusionauth.io/llms.txt`.
 
 ## Data
 
 The install skill copies the Docker Compose file that ships with the plugin, and pulls the FusionAuth, PostgreSQL, and OpenSearch images from Docker Hub. The plugin version matches the FusionAuth release that the compose file pins. FusionAuth runs on your machine and stores data in Docker volumes.
 
-The install skill writes a Kickstart file with the admin email address, a random admin password, a random client secret, and a random API key. FusionAuth reads the file once, on the first start, to create the admin user and the Local development Application. The skill also writes the email address, the password, and the client secret to `.env`.
+The install skill writes a Kickstart file with the admin email address, a random admin password, a random client secret, and a random API key. FusionAuth reads the file once, on the first start, to create the admin user and the Local development Application. The API key stays active after that, and can call almost every endpoint. The skills don't use the key after the install, so delete the key in the Admin UI, under Settings -> API Keys, where the description is `Kickstart key`. The skill also writes the email address, the password, and the client secret to `.env`.
 
 These files stay on your machine. The skills don't read the key, the password, or the client secret back, and don't send them anywhere. When the integration skill needs the client secret, the skill asks you to copy the secret into your app yourself.
 
@@ -36,6 +38,8 @@ The install skill sets the optional `INSTALLATION_SOURCE` environment variable t
 The integration skill loads the public FusionAuth login page at `http://localhost:9011/oauth2/authorize`, with no credentials, to check for the Local development Application. The skill installs an OpenID Connect library for your framework from your language's package registry.
 
 The `manage-fusionauth` skill uses an API key that you create. Your MCP client stores the key in its configuration file, and the API MCP server runs on your machine and sends the key only to your FusionAuth instance. Your agent sees the API responses, which can include user data and secrets such as an Application's client secret. The skill keeps secrets out of its messages and out of the files it writes. To limit what your agent can see and change, limit the API key's endpoints.
+
+For an audit, you run the FusionAuth CLI yourself. The CLI runs on your machine, sends the key only to your FusionAuth instance, and sends the name of each command to FusionAuth as an anonymous usage event. To stop the events, set `FUSIONAUTH_TELEMETRY` to `false`. Your agent reads the reports, which name your Applications and keys but hold no secrets.
 
 The Docs MCP server sends your questions to `https://ai.fusionauth.io/mcp/docs?client=plugin`. Without the MCP server, the `what-the-fa` skill sends your questions to `https://ai.fusionauth.io/mcp/docs?client=skill` with `curl`. The skill keeps secrets, tokens, and personal data from your code out of the questions. The server needs no account or sign-in.
 

@@ -61,6 +61,8 @@ To ask a question about FusionAuth:
 
 `install-fusionauth-docker` asks for an email address for the admin user. The skill writes a [[Kickstart]] file that creates the admin user and a Local development Application on the first start. The skill stores the email address, a random admin password, and a random client secret in the `.env` file next to `docker-compose.yml`. After the skill finishes, log in to the Admin UI at `http://localhost:9011/admin` with that email address and password. Keep `.env` and the `kickstart` directory out of source control.
 
+The API Key in the Kickstart file stays active after the first start, and can call almost every endpoint. The skills don't use the API Key after the install, so delete the API Key. In the Admin UI, go to <Breadcrumb>Settings -> API Keys</Breadcrumb>, find the key with the description `Kickstart key`, and click <Breadcrumb>Select -> Delete</Breadcrumb>.
+
 The Kickstart file gives the Local development Application the following settings:
 
 | Setting | Value |
@@ -88,6 +90,8 @@ The skill reads each object before and after a change, because the server can dr
 * A change that sends an email or a message to a user.
 
 API responses can include secrets, such as an Application's client secret, and the agent sees the responses. To limit what the agent can read and change, limit the API Key to the endpoints you need.
+
+`manage-fusionauth` also audits an instance against recommended settings, OAuth 2.1, and signing key guidance. An audit doesn't need the Local API MCP server. The skill gives you the commands for the FusionAuth CLI, which you run in your own terminal, and then explains the reports. For what each command checks, see [Audit an Instance](/docs/cli/audit).
 
 `what-the-fa` checks each default, limit, field name, version, and plan in the answer against a passage from the docs, and drops facts that no source states. The `skills` CLI installs only the skills, not the Docs [[MCP]] server. Without the server, `what-the-fa` calls the server with `curl`, or reads the docs from [`llms.txt`](/llms.txt). The skill sends only your question, never secrets or personal data from your code. To give your agent the server's tools directly, see [Connect Your MCP Client](/docs/get-started/develop/docs-mcp-server#connect-your-mcp-client).
 

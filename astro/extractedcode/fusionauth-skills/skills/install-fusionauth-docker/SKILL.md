@@ -261,8 +261,17 @@ user can read https://fusionauth.io/docs/get-started/install.
    open the Admin UI, and to create their admin account there if they
    haven't yet.
 
+   When step 7 wrote a Kickstart file, also tell the user that its API key
+   stays active after the first start, can call almost every endpoint, and is
+   stored in `kickstart/kickstart.json`. No skill uses the key after the
+   install, so suggest that the user deletes it: in the Admin UI, under
+   Settings -> API Keys, find the key with the description `Kickstart key`,
+   and choose Select -> Delete. Leave the deletion to the user. Everything else
+   that Kickstart created keeps working.
+
    To add login to an application, use the `integrate-fusionauth` skill. For
    follow-up questions, use the `what-the-fa` skill.
 
 To stop FusionAuth, run `docker compose down`. To also delete its data, run
-`docker compose down -v`, but only when the user asks for that.
+`docker compose down -v`, but only when the user asks for that. On the next
+start, Kickstart runs again, and creates the same API key again.

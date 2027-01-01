@@ -86,7 +86,7 @@ authorization code flow. Everything the app needs is in this skill.
    The issuer must be the instance URL with no trailing slash, such as
    `"issuer" : "http://localhost:9011"`. Most OpenID Connect libraries reject
    a discovery document whose issuer isn't the instance URL. Older FusionAuth
-   versions set a new Tenant's issuer is `acme.com`, and an updated instance
+   versions set a new Tenant's issuer to `acme.com`, and an updated instance
    keeps that issuer, so the check can fail on an instance that has been
    updated. When the issuer doesn't match, ask the user to set **Issuer** on
    the General tab of the Tenant in the Admin UI to the instance URL. Changing
