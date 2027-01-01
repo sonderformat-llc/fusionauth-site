@@ -1,0 +1,48 @@
+API Response (Status: 200):
+{
+ "total": 2,
+ "webhooks": [
+  {
+   "connectTimeout": 1000,
+   "data": {},
+   "description": "Aviato user sync",
+   "eventsEnabled": {
+    "user.create": false
+   },
+   "global": false,
+   "headers": {},
+   "id": "55555555-5555-4555-8555-555555555555",
+   "insertInstant": 1798807750126,
+   "lastUpdateInstant": 1798807750126,
+   "readTimeout": 2000,
+   "signatureConfiguration": {
+    "enabled": false
+   },
+   "tenantIds": [
+    "22222222-2222-4222-8222-222222222222"
+   ],
+   "url": "https://hooks.aviato.example/users"
+  },
+  {
+   "connectTimeout": 1000,
+   "data": {},
+   "description": "Hooli user sync",
+   "eventsEnabled": {
+    "user.create": false
+   },
+   "global": false,
+   "headers": {},
+   "id": "44444444-4444-4444-8444-444444444444",
+   "insertInstant": 1798807750104,
+   "lastUpdateInstant": 1798807750104,
+   "readTimeout": 2000,
+   "signatureConfiguration": {
+    "enabled": false
+   },
+   "tenantIds": [
+    "11111111-1111-4111-8111-111111111111"
+   ],
+   "url": "https://hooks.hooli.example/users"
+  }
+ ]
+}

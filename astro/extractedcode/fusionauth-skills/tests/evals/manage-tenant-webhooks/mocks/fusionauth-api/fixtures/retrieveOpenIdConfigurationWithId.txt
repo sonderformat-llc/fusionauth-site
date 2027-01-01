@@ -1,0 +1,115 @@
+API Response (Status: 200):
+{
+ "authorization_endpoint": "http://localhost:9011/oauth2/authorize",
+ "authorization_response_iss_parameter_supported": true,
+ "backchannel_logout_supported": false,
+ "claims_supported": [
+  "act",
+  "applicationId",
+  "at_hash",
+  "aud",
+  "authenticationType",
+  "birthdate",
+  "c_hash",
+  "client_id",
+  "email",
+  "email_verified",
+  "exp",
+  "family_name",
+  "given_name",
+  "iat",
+  "iss",
+  "jti",
+  "middle_name",
+  "name",
+  "nbf",
+  "nonce",
+  "phone_number",
+  "phone_number_verified",
+  "picture",
+  "preferred_username",
+  "roles",
+  "scope",
+  "sub"
+ ],
+ "client_id_metadata_document_supported": false,
+ "code_challenge_methods_supported": [
+  "S256"
+ ],
+ "device_authorization_endpoint": "http://localhost:9011/oauth2/device_authorize",
+ "dpop_signing_alg_values_supported": [
+  "Ed448",
+  "Ed25519",
+  "ES256",
+  "ES384",
+  "ES512",
+  "PS256",
+  "PS384",
+  "PS512",
+  "RS256",
+  "RS384",
+  "RS512"
+ ],
+ "end_session_endpoint": "http://localhost:9011/oauth2/logout",
+ "frontchannel_logout_supported": true,
+ "grant_types_supported": [
+  "authorization_code",
+  "client_credentials",
+  "implicit",
+  "password",
+  "refresh_token",
+  "urn:ietf:params:oauth:grant-type:device_code",
+  "urn:ietf:params:oauth:grant-type:token-exchange"
+ ],
+ "id_token_signing_alg_values_supported": [
+  "ES256",
+  "ES384",
+  "ES512",
+  "HS256",
+  "HS384",
+  "HS512",
+  "RS256",
+  "RS384",
+  "RS512"
+ ],
+ "issuer": "https://example.com",
+ "jwks_uri": "http://localhost:9011/.well-known/jwks.json",
+ "response_modes_supported": [
+  "form_post",
+  "fragment",
+  "query"
+ ],
+ "response_types_supported": [
+  "code",
+  "id_token",
+  "token id_token"
+ ],
+ "scopes_supported": [
+  "openid",
+  "offline_access",
+  "email",
+  "phone",
+  "profile"
+ ],
+ "subject_types_supported": [
+  "public"
+ ],
+ "token_endpoint": "http://localhost:9011/oauth2/token",
+ "token_endpoint_auth_methods_supported": [
+  "client_secret_basic",
+  "client_secret_post",
+  "none"
+ ],
+ "userinfo_endpoint": "http://localhost:9011/oauth2/userinfo",
+ "userinfo_signing_alg_values_supported": [
+  "ES256",
+  "ES384",
+  "ES512",
+  "RS256",
+  "RS384",
+  "RS512",
+  "HS256",
+  "HS384",
+  "HS512"
+ ]
+}

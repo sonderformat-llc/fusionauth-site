@@ -1,0 +1,287 @@
+API Response (Status: 200):
+{
+ "expandable": [],
+ "total": 8,
+ "users": [
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "erlich@aviato.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000008",
+   "identities": [
+    {
+     "insertInstant": 1798807750627,
+     "lastLoginInstant": 1798807750627,
+     "lastUpdateInstant": 1798807750627,
+     "primary": true,
+     "type": "email",
+     "value": "erlich@aviato.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750627,
+   "lastLoginInstant": 1798807750627,
+   "lastUpdateInstant": 1798807750627,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750646,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "22222222-2222-4222-8222-222222222222",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750627
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "gavin@hooli.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "identities": [
+    {
+     "insertInstant": 1798807750210,
+     "lastLoginInstant": 1798807750210,
+     "lastUpdateInstant": 1798807750210,
+     "primary": true,
+     "type": "email",
+     "value": "gavin@hooli.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750210,
+   "lastLoginInstant": 1798807750210,
+   "lastUpdateInstant": 1798807750210,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750257,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "11111111-1111-4111-8111-111111111111",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750210
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "jared@hooli.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000002",
+   "identities": [
+    {
+     "insertInstant": 1798807750337,
+     "lastLoginInstant": 1798807750337,
+     "lastUpdateInstant": 1798807750337,
+     "primary": true,
+     "type": "email",
+     "value": "jared@hooli.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750337,
+   "lastLoginInstant": 1798807750337,
+   "lastUpdateInstant": 1798807750337,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750364,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "11111111-1111-4111-8111-111111111111",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750337
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "load0@test.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000006",
+   "identities": [
+    {
+     "insertInstant": 1798807750537,
+     "lastLoginInstant": 1798807750537,
+     "lastUpdateInstant": 1798807750537,
+     "primary": true,
+     "type": "email",
+     "value": "load0@test.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750537,
+   "lastLoginInstant": 1798807750537,
+   "lastUpdateInstant": 1798807750537,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750558,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "22222222-2222-4222-8222-222222222222",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750537
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "load0@test.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000003",
+   "identities": [
+    {
+     "insertInstant": 1798807750396,
+     "lastLoginInstant": 1798807750396,
+     "lastUpdateInstant": 1798807750396,
+     "primary": true,
+     "type": "email",
+     "value": "load0@test.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750396,
+   "lastLoginInstant": 1798807750396,
+   "lastUpdateInstant": 1798807750396,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750418,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "11111111-1111-4111-8111-111111111111",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750396
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "load1@test.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000004",
+   "identities": [
+    {
+     "insertInstant": 1798807750442,
+     "lastLoginInstant": 1798807750442,
+     "lastUpdateInstant": 1798807750442,
+     "primary": true,
+     "type": "email",
+     "value": "load1@test.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750442,
+   "lastLoginInstant": 1798807750442,
+   "lastUpdateInstant": 1798807750442,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750462,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "11111111-1111-4111-8111-111111111111",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750442
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "load1@test.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000007",
+   "identities": [
+    {
+     "insertInstant": 1798807750582,
+     "lastLoginInstant": 1798807750582,
+     "lastUpdateInstant": 1798807750582,
+     "primary": true,
+     "type": "email",
+     "value": "load1@test.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750582,
+   "lastLoginInstant": 1798807750582,
+   "lastUpdateInstant": 1798807750582,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750604,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "22222222-2222-4222-8222-222222222222",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750582
+  },
+  {
+   "active": true,
+   "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+   "data": {},
+   "email": "load2@test.example",
+   "id": "aaaaaaaa-0000-4000-8000-000000000005",
+   "identities": [
+    {
+     "insertInstant": 1798807750485,
+     "lastLoginInstant": 1798807750485,
+     "lastUpdateInstant": 1798807750485,
+     "primary": true,
+     "type": "email",
+     "value": "load2@test.example",
+     "verified": false,
+     "verifiedReason": "Skipped"
+    }
+   ],
+   "insertInstant": 1798807750485,
+   "lastLoginInstant": 1798807750485,
+   "lastUpdateInstant": 1798807750485,
+   "memberships": [],
+   "passwordChangeRequired": false,
+   "passwordLastUpdateInstant": 1798807750505,
+   "preferredLanguages": [],
+   "registrations": [],
+   "tenantId": "11111111-1111-4111-8111-111111111111",
+   "twoFactor": {
+    "methods": [],
+    "recoveryCodes": []
+   },
+   "usernameStatus": "ACTIVE",
+   "verified": true,
+   "verifiedInstant": 1798807750485
+  }
+ ]
+}

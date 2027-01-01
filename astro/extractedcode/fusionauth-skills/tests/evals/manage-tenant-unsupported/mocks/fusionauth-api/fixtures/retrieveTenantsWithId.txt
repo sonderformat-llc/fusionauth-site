@@ -1,0 +1,670 @@
+API Response (Status: 200):
+{
+ "tenants": [
+  {
+   "accessControlConfiguration": {},
+   "captchaConfiguration": {
+    "captchaMethod": "GoogleRecaptchaV3",
+    "enabled": false,
+    "threshold": 0.5
+   },
+   "clientRiskConfiguration": {
+    "blocklistedIp": true,
+    "botDetected": true,
+    "dormantAccount": true,
+    "dormantPassword": true,
+    "enabled": false,
+    "impossibleTravel": true,
+    "recentIdentityChange": true,
+    "recentPasswordChange": true,
+    "suspiciousUserAgent": true,
+    "unrecognizedDevice": true,
+    "untrustedDevice": true
+   },
+   "configured": true,
+   "connectorPolicies": [
+    {
+     "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+     "domains": [
+      "*"
+     ],
+     "migrate": false
+    }
+   ],
+   "data": {},
+   "emailConfiguration": {
+    "additionalHeaders": [],
+    "debug": false,
+    "defaultFromEmail": "change-me@example.com",
+    "host": "localhost",
+    "implicitEmailVerificationAllowed": true,
+    "port": 25,
+    "unverified": {
+     "allowEmailChangeWhenGated": false,
+     "behavior": "Allow"
+    },
+    "verificationStrategy": "ClickableLink",
+    "verifyEmail": false,
+    "verifyEmailWhenChanged": false
+   },
+   "eventConfiguration": {
+    "events": {}
+   },
+   "externalIdentifierConfiguration": {
+    "authorizationGrantIdTimeToLiveInSeconds": 30,
+    "changePasswordIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "changePasswordIdTimeToLiveInSeconds": 600,
+    "deviceCodeTimeToLiveInSeconds": 300,
+    "deviceUserCodeIdGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "emailVerificationIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "emailVerificationIdTimeToLiveInSeconds": 86400,
+    "emailVerificationOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "externalAuthenticationIdTimeToLiveInSeconds": 300,
+    "identityProviderConnectionTestTimeToLiveInSeconds": 1800,
+    "loginIntentTimeToLiveInSeconds": 1800,
+    "oneTimePasswordTimeToLiveInSeconds": 60,
+    "passwordlessLoginGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "passwordlessLoginOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomDigits"
+    },
+    "passwordlessLoginTimeToLiveInSeconds": 180,
+    "pendingAccountLinkTimeToLiveInSeconds": 3600,
+    "phoneVerificationIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "phoneVerificationIdTimeToLiveInSeconds": 86400,
+    "phoneVerificationOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "registrationVerificationIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "registrationVerificationIdTimeToLiveInSeconds": 86400,
+    "registrationVerificationOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "rememberOAuthScopeConsentChoiceTimeToLiveInSeconds": 2592000,
+    "samlv2AuthNRequestIdTimeToLiveInSeconds": 300,
+    "setupPasswordIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "setupPasswordIdTimeToLiveInSeconds": 86400,
+    "trustTokenTimeToLiveInSeconds": 180,
+    "twoFactorIdTimeToLiveInSeconds": 300,
+    "twoFactorOneTimeCodeIdGenerator": {
+     "length": 6,
+     "type": "randomDigits"
+    },
+    "twoFactorOneTimeCodeIdTimeToLiveInSeconds": 60,
+    "twoFactorTrustIdTimeToLiveInSeconds": 2592000,
+    "webAuthnAuthenticationChallengeTimeToLiveInSeconds": 180,
+    "webAuthnRegistrationChallengeTimeToLiveInSeconds": 180
+   },
+   "failedAuthenticationConfiguration": {
+    "actionCancelPolicy": {
+     "onPasswordReset": false
+    },
+    "actionDuration": 3,
+    "actionDurationUnit": "MINUTES",
+    "emailUser": false,
+    "resetCountInSeconds": 60,
+    "tooManyAttempts": 5
+   },
+   "familyConfiguration": {
+    "allowChildRegistrations": true,
+    "deleteOrphanedAccounts": false,
+    "deleteOrphanedAccountsDays": 30,
+    "enabled": false,
+    "maximumChildAge": 12,
+    "minimumOwnerAge": 21,
+    "parentEmailRequired": false
+   },
+   "formConfiguration": {
+    "adminUserFormId": "f6b4598e-d5e1-40cb-9e5a-ac40ab182d27"
+   },
+   "httpSessionMaxInactiveInterval": 3600,
+   "id": "11111111-1111-4111-8111-111111111111",
+   "insertInstant": 1798807749958,
+   "issuer": "https://auth.hooli.example",
+   "jwtConfiguration": {
+    "accessTokenKeyId": "1eb2e3d6-8704-4277-8a25-4cfa559ddfc8",
+    "accessTokenVerificationKeyIds": [],
+    "idTokenKeyId": "092dbedc-30af-4149-9c61-b578f2c72f59",
+    "idTokenVerificationKeyIds": [],
+    "refreshTokenExpirationPolicy": "Fixed",
+    "refreshTokenOneTimeUseConfiguration": {
+     "gracePeriodInSeconds": 0
+    },
+    "refreshTokenRevocationPolicy": {
+     "onLoginPrevented": true,
+     "onMultiFactorEnable": false,
+     "onOneTimeTokenReuse": false,
+     "onPasswordChanged": true
+    },
+    "refreshTokenSlidingWindowConfiguration": {
+     "maximumTimeToLiveInMinutes": 43200
+    },
+    "refreshTokenTimeToLiveInMinutes": 43200,
+    "refreshTokenUsagePolicy": "Reusable",
+    "timeToLiveInSeconds": 3600
+   },
+   "lambdaConfiguration": {},
+   "lastUpdateInstant": 1798807749958,
+   "loginConfiguration": {
+    "requireAuthentication": true
+   },
+   "logoutURL": "https://hooli.example/bye",
+   "maximumPasswordAge": {
+    "days": 180,
+    "enabled": false
+   },
+   "minimumPasswordAge": {
+    "enabled": false,
+    "seconds": 30
+   },
+   "multiFactorConfiguration": {
+    "authenticator": {
+     "algorithm": "HmacSHA1",
+     "codeLength": 6,
+     "enabled": true,
+     "timeStep": 30
+    },
+    "debug": false,
+    "email": {
+     "enabled": false
+    },
+    "loginPolicy": "Enabled",
+    "sms": {
+     "enabled": false
+    },
+    "voice": {
+     "enabled": false
+    }
+   },
+   "name": "Hooli",
+   "oauthConfiguration": {},
+   "passwordEncryptionConfiguration": {
+    "encryptionScheme": "salted-pbkdf2-hmac-sha256",
+    "encryptionSchemeFactor": 24000,
+    "modifyEncryptionSchemeOnLogin": false
+   },
+   "passwordValidationRules": {
+    "breachDetection": {
+     "enabled": false
+    },
+    "disallowUserLoginId": false,
+    "maxLength": 256,
+    "minLength": 8,
+    "rememberPreviousPasswords": {
+     "count": 1,
+     "enabled": false
+    },
+    "requireMixedCase": false,
+    "requireNonAlpha": false,
+    "requireNumber": false,
+    "validateOnLogin": false
+   },
+   "phoneConfiguration": {
+    "implicitPhoneVerificationAllowed": true,
+    "unverified": {
+     "allowPhoneNumberChangeWhenGated": false,
+     "behavior": "Allow"
+    },
+    "verificationStrategy": "ClickableLink",
+    "verifyPhoneNumber": false
+   },
+   "rateLimitConfiguration": {
+    "cimdClientRegistration": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "failedLogin": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "forgotPassword": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "passwordlessLogin": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 180
+    },
+    "sendEmailVerification": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendPasswordless": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendPasswordlessPhone": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendPhoneVerification": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendRegistrationVerification": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendTwoFactor": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    }
+   },
+   "registrationConfiguration": {
+    "blockedDomains": []
+   },
+   "scimServerConfiguration": {
+    "enabled": false
+   },
+   "ssoConfiguration": {
+    "allowAccessTokenBootstrap": false,
+    "deviceTrustTimeToLiveInSeconds": 31536000
+   },
+   "state": "Active",
+   "themeId": "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
+   "tokenExchangeConfiguration": {
+    "allowedIssuers": [],
+    "debug": false,
+    "enabled": false,
+    "maxClaimDepth": 2
+   },
+   "userDeletePolicy": {
+    "unverified": {
+     "enabled": false,
+     "numberOfDaysToRetain": 120
+    }
+   },
+   "usernameConfiguration": {
+    "unique": {
+     "enabled": false,
+     "numberOfDigits": 5,
+     "separator": "#",
+     "strategy": "OnCollision"
+    }
+   },
+   "webAuthnConfiguration": {
+    "allowedOrigins": [],
+    "bootstrapWorkflow": {
+     "authenticatorAttachmentPreference": "any",
+     "enabled": false,
+     "userVerificationRequirement": "required"
+    },
+    "debug": false,
+    "enabled": false,
+    "reauthenticationWorkflow": {
+     "authenticatorAttachmentPreference": "platform",
+     "enabled": false,
+     "userVerificationRequirement": "required"
+    }
+   }
+  },
+  {
+   "accessControlConfiguration": {},
+   "captchaConfiguration": {
+    "captchaMethod": "GoogleRecaptchaV3",
+    "enabled": false,
+    "threshold": 0.5
+   },
+   "clientRiskConfiguration": {
+    "blocklistedIp": true,
+    "botDetected": true,
+    "dormantAccount": true,
+    "dormantPassword": true,
+    "enabled": false,
+    "impossibleTravel": true,
+    "recentIdentityChange": true,
+    "recentPasswordChange": true,
+    "suspiciousUserAgent": true,
+    "unrecognizedDevice": true,
+    "untrustedDevice": true
+   },
+   "configured": true,
+   "connectorPolicies": [
+    {
+     "connectorId": "e3306678-a53a-4964-9040-1c96f36dda72",
+     "domains": [
+      "*"
+     ],
+     "migrate": false
+    }
+   ],
+   "data": {},
+   "emailConfiguration": {
+    "additionalHeaders": [],
+    "debug": false,
+    "defaultFromEmail": "change-me@example.com",
+    "host": "localhost",
+    "implicitEmailVerificationAllowed": true,
+    "port": 25,
+    "unverified": {
+     "allowEmailChangeWhenGated": false,
+     "behavior": "Allow"
+    },
+    "verificationStrategy": "ClickableLink",
+    "verifyEmail": false,
+    "verifyEmailWhenChanged": false
+   },
+   "eventConfiguration": {
+    "events": {}
+   },
+   "externalIdentifierConfiguration": {
+    "authorizationGrantIdTimeToLiveInSeconds": 30,
+    "changePasswordIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "changePasswordIdTimeToLiveInSeconds": 600,
+    "deviceCodeTimeToLiveInSeconds": 300,
+    "deviceUserCodeIdGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "emailVerificationIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "emailVerificationIdTimeToLiveInSeconds": 86400,
+    "emailVerificationOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "externalAuthenticationIdTimeToLiveInSeconds": 300,
+    "identityProviderConnectionTestTimeToLiveInSeconds": 1800,
+    "loginIntentTimeToLiveInSeconds": 1800,
+    "oneTimePasswordTimeToLiveInSeconds": 60,
+    "passwordlessLoginGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "passwordlessLoginOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomDigits"
+    },
+    "passwordlessLoginTimeToLiveInSeconds": 180,
+    "pendingAccountLinkTimeToLiveInSeconds": 3600,
+    "phoneVerificationIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "phoneVerificationIdTimeToLiveInSeconds": 86400,
+    "phoneVerificationOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "registrationVerificationIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "registrationVerificationIdTimeToLiveInSeconds": 86400,
+    "registrationVerificationOneTimeCodeGenerator": {
+     "length": 6,
+     "type": "randomAlphaNumeric"
+    },
+    "rememberOAuthScopeConsentChoiceTimeToLiveInSeconds": 2592000,
+    "samlv2AuthNRequestIdTimeToLiveInSeconds": 300,
+    "setupPasswordIdGenerator": {
+     "length": 32,
+     "type": "randomBytes"
+    },
+    "setupPasswordIdTimeToLiveInSeconds": 86400,
+    "trustTokenTimeToLiveInSeconds": 180,
+    "twoFactorIdTimeToLiveInSeconds": 300,
+    "twoFactorOneTimeCodeIdGenerator": {
+     "length": 6,
+     "type": "randomDigits"
+    },
+    "twoFactorOneTimeCodeIdTimeToLiveInSeconds": 60,
+    "twoFactorTrustIdTimeToLiveInSeconds": 2592000,
+    "webAuthnAuthenticationChallengeTimeToLiveInSeconds": 180,
+    "webAuthnRegistrationChallengeTimeToLiveInSeconds": 180
+   },
+   "failedAuthenticationConfiguration": {
+    "actionCancelPolicy": {
+     "onPasswordReset": false
+    },
+    "actionDuration": 3,
+    "actionDurationUnit": "MINUTES",
+    "emailUser": false,
+    "resetCountInSeconds": 60,
+    "tooManyAttempts": 5
+   },
+   "familyConfiguration": {
+    "allowChildRegistrations": true,
+    "deleteOrphanedAccounts": false,
+    "deleteOrphanedAccountsDays": 30,
+    "enabled": false,
+    "maximumChildAge": 12,
+    "minimumOwnerAge": 21,
+    "parentEmailRequired": false
+   },
+   "formConfiguration": {
+    "adminUserFormId": "f6b4598e-d5e1-40cb-9e5a-ac40ab182d27"
+   },
+   "httpSessionMaxInactiveInterval": 3600,
+   "id": "22222222-2222-4222-8222-222222222222",
+   "insertInstant": 1798807750061,
+   "issuer": "https://auth.aviato.example",
+   "jwtConfiguration": {
+    "accessTokenKeyId": "1eb2e3d6-8704-4277-8a25-4cfa559ddfc8",
+    "accessTokenVerificationKeyIds": [],
+    "idTokenKeyId": "092dbedc-30af-4149-9c61-b578f2c72f59",
+    "idTokenVerificationKeyIds": [],
+    "refreshTokenExpirationPolicy": "Fixed",
+    "refreshTokenOneTimeUseConfiguration": {
+     "gracePeriodInSeconds": 0
+    },
+    "refreshTokenRevocationPolicy": {
+     "onLoginPrevented": true,
+     "onMultiFactorEnable": false,
+     "onOneTimeTokenReuse": false,
+     "onPasswordChanged": true
+    },
+    "refreshTokenSlidingWindowConfiguration": {
+     "maximumTimeToLiveInMinutes": 43200
+    },
+    "refreshTokenTimeToLiveInMinutes": 43200,
+    "refreshTokenUsagePolicy": "Reusable",
+    "timeToLiveInSeconds": 3600
+   },
+   "lambdaConfiguration": {},
+   "lastUpdateInstant": 1798807750061,
+   "loginConfiguration": {
+    "requireAuthentication": true
+   },
+   "maximumPasswordAge": {
+    "days": 180,
+    "enabled": false
+   },
+   "minimumPasswordAge": {
+    "enabled": false,
+    "seconds": 30
+   },
+   "multiFactorConfiguration": {
+    "authenticator": {
+     "algorithm": "HmacSHA1",
+     "codeLength": 6,
+     "enabled": true,
+     "timeStep": 30
+    },
+    "debug": false,
+    "email": {
+     "enabled": false
+    },
+    "loginPolicy": "Enabled",
+    "sms": {
+     "enabled": false
+    },
+    "voice": {
+     "enabled": false
+    }
+   },
+   "name": "Aviato",
+   "oauthConfiguration": {},
+   "passwordEncryptionConfiguration": {
+    "encryptionScheme": "salted-pbkdf2-hmac-sha256",
+    "encryptionSchemeFactor": 24000,
+    "modifyEncryptionSchemeOnLogin": false
+   },
+   "passwordValidationRules": {
+    "breachDetection": {
+     "enabled": false
+    },
+    "disallowUserLoginId": false,
+    "maxLength": 256,
+    "minLength": 8,
+    "rememberPreviousPasswords": {
+     "count": 1,
+     "enabled": false
+    },
+    "requireMixedCase": false,
+    "requireNonAlpha": false,
+    "requireNumber": false,
+    "validateOnLogin": false
+   },
+   "phoneConfiguration": {
+    "implicitPhoneVerificationAllowed": true,
+    "unverified": {
+     "allowPhoneNumberChangeWhenGated": false,
+     "behavior": "Allow"
+    },
+    "verificationStrategy": "ClickableLink",
+    "verifyPhoneNumber": false
+   },
+   "rateLimitConfiguration": {
+    "cimdClientRegistration": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "failedLogin": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "forgotPassword": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "passwordlessLogin": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 180
+    },
+    "sendEmailVerification": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendPasswordless": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendPasswordlessPhone": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendPhoneVerification": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendRegistrationVerification": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    },
+    "sendTwoFactor": {
+     "enabled": false,
+     "limit": 5,
+     "timePeriodInSeconds": 60
+    }
+   },
+   "registrationConfiguration": {
+    "blockedDomains": []
+   },
+   "scimServerConfiguration": {
+    "enabled": false
+   },
+   "ssoConfiguration": {
+    "allowAccessTokenBootstrap": false,
+    "deviceTrustTimeToLiveInSeconds": 31536000
+   },
+   "state": "Active",
+   "themeId": "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
+   "tokenExchangeConfiguration": {
+    "allowedIssuers": [],
+    "debug": false,
+    "enabled": false,
+    "maxClaimDepth": 2
+   },
+   "userDeletePolicy": {
+    "unverified": {
+     "enabled": false,
+     "numberOfDaysToRetain": 120
+    }
+   },
+   "usernameConfiguration": {
+    "unique": {
+     "enabled": false,
+     "numberOfDigits": 5,
+     "separator": "#",
+     "strategy": "OnCollision"
+    }
+   },
+   "webAuthnConfiguration": {
+    "allowedOrigins": [],
+    "bootstrapWorkflow": {
+     "authenticatorAttachmentPreference": "any",
+     "enabled": false,
+     "userVerificationRequirement": "required"
+    },
+    "debug": false,
+    "enabled": false,
+    "reauthenticationWorkflow": {
+     "authenticatorAttachmentPreference": "platform",
+     "enabled": false,
+     "userVerificationRequirement": "required"
+    }
+   }
+  }
+ ]
+}
