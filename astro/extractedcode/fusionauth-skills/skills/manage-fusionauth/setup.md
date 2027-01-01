@@ -33,6 +33,11 @@ configuration file.
    `create` and `patch` takes about 142,000. When the user's client loads
    every tool up front, warn the user, and add one group at a time.
 
+   For a run where nobody can approve a change, such as `copilot -p` or a CI
+   job, pick only `retrieve,search`, and give the API key no endpoint that
+   writes. Some clients tell the agent not to ask for confirmation in such a
+   run, and the agent then makes changes without approval.
+
 4. Ask the user to create an API key in the Admin UI, at
    `<instance URL>/admin`, under Settings -> API Keys. List the endpoints and
    methods that the key needs:
@@ -65,9 +70,15 @@ configuration file.
    bash -c 'read -rs key && codex mcp add fusionauth-api --env API_KEY_APIKEYAUTH="$key" --env API_BASE_URL="<instance URL>" --env USE_TOOLS="<groups>" -- npx -y @fusionauth/mcp-api@1.0.1'
    ```
 
-   Claude Code adds the server to the current project. Codex adds the server
-   to every project, so tell a Codex user that the agent can reach the
-   instance from any project until they remove the server.
+   For GitHub Copilot CLI:
+
+   ```shell
+   bash -c 'read -rs key && copilot mcp add fusionauth-api --env API_KEY_APIKEYAUTH="$key" --env API_BASE_URL="<instance URL>" --env USE_TOOLS="<groups>" -- npx -y @fusionauth/mcp-api@1.0.1'
+   ```
+
+   Claude Code adds the server to the current project. Codex and Copilot CLI
+   add the server to every project, so tell those users that the agent can
+   reach the instance from any project until they remove the server.
 
    Keep `bash -c`, because `read -rs` doesn't hide the key in every shell.
    Keep the version, so that `npx` doesn't run a newer release with the key.
@@ -86,7 +97,8 @@ configuration file.
 The server reads the instance, the key, and the groups once, when it starts.
 To change any of them, the user removes the server and connects again from
 step 3 of "Connect". To remove the server, the user runs
-`claude mcp remove fusionauth-api` for Claude Code, or
-`codex mcp remove fusionauth-api` for Codex, with the name that they gave the
-server. When the request needs a new group, check that the API key also has
-the endpoints and methods for that group.
+`claude mcp remove fusionauth-api` for Claude Code,
+`codex mcp remove fusionauth-api` for Codex, or
+`copilot mcp remove fusionauth-api` for Copilot CLI, with the name that they
+gave the server. When the request needs a new group, check that the API key
+also has the endpoints and methods for that group.

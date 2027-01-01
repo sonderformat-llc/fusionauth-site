@@ -7,9 +7,11 @@ with the following steps, and then continue with step 5 in
 [SKILL.md](SKILL.md).
 
 1. Start from the full object that you read, and apply the change. For
-   example, a Registration patch with only a new role erases the user's other
-   roles for that Application, so send every role that the user keeps. To
-   clear a field, leave the field out, because the server rejects `null`.
+   example, a Registration patch with only `roles` erases the `username` and
+   the `data` of the Registration. A patch with only the new role also erases
+   the user's other roles. Read the object with `retrieveRegistrationWithId`,
+   and send every field that the response shows. To clear a field, leave the
+   field out, because the server rejects `null`.
 
 2. Look for fields that the request can't keep:
 

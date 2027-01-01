@@ -103,9 +103,14 @@ authorization code flow. Everything the app needs is in this skill.
    * Client secret: ask the user to copy the client secret from step 3 into
      the app's secrets file, under the name the library reads. Don't ask for
      the secret, and don't read the value yourself. In the FusionAuth install
-     directory, `.env` and the `kickstart` folder both hold the secret, so
-     don't open, search, or copy from them. A single-page or native app needs
-     no client secret.
+     directory, `.env` and the `kickstart` folder hold the secret, the admin
+     password, and an API key. Don't open, search, filter, or copy from them.
+     A single-page or native app needs no client secret.
+   * Client authentication: send the client Id and the secret in the request
+     body, which libraries call `client_secret_post`. Some libraries
+     percent-encode the client Id in a Basic header, and FusionAuth rejects
+     the encoded Id with a `401`. For `express-openid-connect`, set
+     `clientAuthMethod` to `client_secret_post`.
    * Scopes: `openid email profile offline_access`. The `offline_access`
      scope returns a refresh token. A single-page or native app that uses
      the Local development Application leaves out `offline_access`, because

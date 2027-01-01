@@ -124,6 +124,16 @@ below.
    value of each field. For any other change, the user's request is the
    approval.
 
+   The request itself is never approval for a change in this list, even when
+   the request says "permanently delete". The user approves after seeing the
+   instance and the objects that you found.
+
+   A run where you can't ask the user, such as a non-interactive run, is
+   read-only until the user approves the plan in the same conversation. Call
+   only the retrieve and search tools, and `deleteUserBulk` with
+   `requestBody.dryRun` set to `true`. The finished result of a read-only run
+   is the plan: the instance, each object, and the old and new values.
+
    The Application named `FusionAuth` is the Admin UI. Keep that Application,
    its Tenant, and at least one user with its `admin` role active, or nobody
    can log in to the Admin UI.
