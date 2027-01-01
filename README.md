@@ -94,6 +94,8 @@ The [`fusionauth-skills`](astro/extractedcode/fusionauth-skills) folder is the F
 
 Both MCP manifests use `https://ai.fusionauth.io/mcp/docs?client=plugin`, and the server ignores the query string. Keep the query string. Every FusionAuth claude.ai account has a "Kapa AI - FusionAuth" connector at the plain URL, and Claude Code hides a plugin's MCP server when the server's URL matches a connector, even a disabled connector.
 
+The set-up steps in `skills/manage-fusionauth/setup.md` pin `@fusionauth/mcp-api`, because the server runs with the user's API key. The rules in `skills/manage-fusionauth/SKILL.md` describe the pinned release. When you raise the pin, check the rules against the new release.
+
 When you change a skill or the shared metadata, change both manifests. `tests/test.sh` fails when the name, description, license, repository, version, privacy policy URL, or MCP server URLs drift apart, when the bundled compose file reads an environment variable other than `INSTALLATION_SOURCE`, or when `plugin.json` breaks an OpenAI field limit.
 
 #### Claude
