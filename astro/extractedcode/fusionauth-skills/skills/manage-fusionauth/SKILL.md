@@ -50,7 +50,8 @@ below.
 
    Search tools return one page. Compare the number of results with `total`,
    and read the remaining pages before you answer a question about all
-   objects. To find users, follow "User Search" below.
+   objects. Before you search for users, read [users.md](users.md), because
+   some searches return the wrong users without an error.
 
    When the request changes nothing, answer from what you read, and stop.
 
@@ -59,54 +60,23 @@ below.
    * To add an object, use a `create` tool. To register a user for an
      Application, use `registerWithId`.
    * To change a field, use a `patch` tool, and send only what changes. When
-     the change touches an array, a Registration, or an IP access control
-     list, follow "Patch Rules" below, because some patches replace data.
-   * To make a change that a patch can't, use an `update` tool. An update
-     replaces the whole object, so send the full object from step 3 with your
-     change applied. To clear a field, leave the field out, because the server
-     rejects `null`.
-
-     An update also erases every field that the tool's input schema lacks,
-     that the API hides when you read the object, or that holds a value the
-     tools can't send. For example, a User hides the secret of an
-     `authenticator` method in `twoFactor.methods`, and the server empties a
-     Webhook's `headers`. When the object has such a field, follow "Changes
-     the Tools Can't Make" below. The `identities` of a User are an exception.
-     Leave `identities` out, because the server rejects the list, and
-     FusionAuth keeps the identities that match `email`, `phoneNumber`, and
-     `username`.
-
-     The following updates also erase data that the object in the request
-     doesn't show:
-
-     * `updateTenantWithId` unlinks the Tenant from every Webhook that
-       `webhookIds`, next to `tenant`, leaves out. Before the update, call
-       `retrieveWebhook`, and fill `webhookIds` with the Id of each Webhook
-       that has `global` set to `false` and the Tenant in `tenantIds`. When
-       you can't read the Webhooks, stop, and tell the user that the key needs
-       `GET` on `/api/webhook`. After the update, read the Webhooks again, and
-       check that each one still lists the Tenant.
-     * `updateGroupWithId` reads the Group's roles from `roleIds`, next to
-       `group`. Fill `roleIds` with every role Id in `group.roles` that the
-       Group keeps.
-     * `updateGroupMembersWithId` replaces the whole membership of the Group,
-       although its description says "Creates a member in a group." To add a
-       member, use `createGroupMembersWithId`. To change a member, send every
-       member of the Group, from all pages of `searchGroupMembersWithId`.
+     the change touches an array, follow "Patch Rules" below, because some
+     patches replace the array.
+   * To make a change that a patch can't, such as clearing a field, use an
+     `update` tool. An update replaces the whole object, and erases data that
+     you can't see in the object. Before you send one, read
+     [update.md](update.md).
+   * To change a Registration, such as a user's roles, or an IP access control
+     list, read [update.md](update.md) first. Even the `patch` tools for these
+     objects replace the whole object.
    * To delete an object, use a `delete` tool. A tool with a `hardDelete`
      parameter, such as `deleteUserWithId`, deactivates the object unless
      `hardDelete` is `true`. A tool without the parameter deletes
      permanently, and `deleteTenantWithId` also deletes the Tenant's
      Applications and Users.
 
-     For `deleteUserBulk`, put every parameter inside `requestBody`, because
-     the tool has a second `dryRun` and `hardDelete` outside it. First, run a
-     preview with `requestBody.dryRun` set to `true`. When the response
-     doesn't have `dryRun` set to `true`, the users may be deleted already, so
-     stop, and tell the user. Otherwise, look up the users in the response,
-     and drop the users of any other Tenant. Show the user the count and the
-     Tenants. Then delete by `requestBody.userIds`, so the delete matches what
-     the user approved.
+     Before you use `deleteUserBulk`, read [users.md](users.md), because the
+     tool can delete users of every Tenant.
 
    When the tool isn't available, the connection leaves out its group. Follow
    "Change the Connection" in [setup.md](setup.md), and stop.
@@ -118,11 +88,22 @@ below.
 
    The tools that create, patch, and update an Identity Provider are an
    exception. They pass on every field, including `enabled`, which their
-   schemas lack, so an update erases only the fields that you leave out. Rely
-   on the check in step 7.
+   schemas lack. Rely on the check in step 7.
 
-   For any other tool, when the schema lacks the field or the server can't
-   send the value, follow "Changes the Tools Can't Make" below.
+   The server also can't send the following values:
+
+   * Text, numbers, booleans, and arrays as the values in a `data` field. The
+     server accepts only objects.
+   * The entries of some maps: the `headers` of a Webhook, the
+     `countryMinimumAgeForSelfConsent` of a Consent, and every localized map,
+     such as `localizedSubjects` and `localizedMessages`. The server sends an
+     empty map, and still reports success.
+   * Time zones, such as the `timezone` of a User or a Registration, and the
+     `reportTimezone` of the System Configuration.
+
+   When the change needs one of these values, or a field that the schema lacks
+   in any other tool than the Identity Provider tools, follow
+   [unsupported.md](unsupported.md) instead of sending the change.
 
 6. Get the user's approval when the change does any of the following:
 
@@ -164,66 +145,7 @@ below.
 8. Report each object that changed, with its name, its Id, and the old and new
    values. List anything in the request that you didn't change, and why.
 
-## User Search
-
-`searchUsersByQueryWithId` and `deleteUserBulk` accept no Tenant, and cover
-every Tenant that the API key can reach. When the request is about one Tenant,
-check the `tenantId` of each user in the results, and keep only the users of
-that Tenant.
-
-A search returns 25 users per page. Search for `*` first, because the response
-shows which search engine the instance uses:
-
-* When the response has `nextResults`, the instance uses Elasticsearch. To get
-  the next page, pass `nextResults`. To count more than 10,000 users, set
-  `accurateTotal` to `true`. To search one field, name the field, such as
-  `email:*@example.com`. To search one Tenant, add
-  `AND tenantId:<Tenant Id>`. When FusionAuth rejects the query with
-  `[invalidTenant]`, the request already covers only one Tenant, so leave
-  `tenantId` out.
-* When the response has users but no `nextResults`, the instance uses the
-  database search engine. Search for a value without a field name, such as
-  `*@example.com`. A query with a field name, such as `tenantId:<Tenant Id>`,
-  returns the wrong users or none, and still reports success. You can't get a
-  second page, so narrow the value until `total` is 25 or less. When you
-  can't, tell the user that the list is incomplete, and that `total` counts
-  the users of every Tenant.
-
-## Changes the Tools Can't Make
-
-The server can't send the following values:
-
-* Text, numbers, booleans, and arrays as the values in a `data` field. The
-  server accepts only objects.
-* The entries of some maps: the `headers` of a Webhook, the
-  `countryMinimumAgeForSelfConsent` of a Consent, and every localized map,
-  such as `localizedSubjects` and `localizedMessages`. The server sends an
-  empty map, and still reports success.
-* Time zones, such as the `timezone` of a User or a Registration, and the
-  `reportTimezone` of the System Configuration.
-
-Tell the user why the tools can't make the change, and give the steps in the
-Admin UI instead. For the steps, use the `what-the-fa` skill.
-
-For a value in `data`, give the user a request instead. Follow "Patch Rules"
-for the body, and write the body to a file, such as `patch.json`. Fill in the
-URL, and ask the user to run the command in their own terminal, in the folder
-with the file. The command waits for the user to paste an API key that allows
-the request, and doesn't show the key:
-
-```shell
-bash -c 'read -rs key && curl -sS -X PATCH "<instance URL>/api/application/<Id>" -H "Authorization: $key" -H "Content-Type: application/json" -d @patch.json'
-```
-
-When the user is done, read the object back, as in step 7.
-
 ## Patch Rules
-
-A `patch` tool keeps the fields that you leave out, except that
-`patchRegistrationWithId` and `patchIPAccessControlListWithId` replace the
-whole object. For these two tools, follow the rules in step 4 for `update`
-tools. For example, a Registration patch with only a new role erases the
-user's other roles for that Application.
 
 A patch treats an array in one of the following ways:
 
@@ -241,7 +163,8 @@ A patch treats an array in one of the following ways:
   `createGroupMembersWithId`.
 * Appends to the array, for every other array. Send only the new values,
   because repeating a value can cause an error. To remove a value, or to
-  change an object that is already in the array, use an `update` tool.
+  change an object that is already in the array, use an `update` tool, as in
+  step 4.
 
 ## Secrets
 
