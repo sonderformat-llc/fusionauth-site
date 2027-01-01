@@ -102,8 +102,10 @@ authorization code flow. Everything the app needs is in this skill.
    * Client Id: the client Id from step 3.
    * Client secret: ask the user to copy the client secret from step 3 into
      the app's secrets file, under the name the library reads. Don't ask for
-     the secret, and don't read the value yourself. A single-page or native
-     app needs no client secret.
+     the secret, and don't read the value yourself. In the FusionAuth install
+     directory, `.env` and the `kickstart` folder both hold the secret, so
+     don't open, search, or copy from them. A single-page or native app needs
+     no client secret.
    * Scopes: `openid email profile offline_access`. The `offline_access`
      scope returns a refresh token. A single-page or native app that uses
      the Local development Application leaves out `offline_access`, because
@@ -126,11 +128,15 @@ authorization code flow. Everything the app needs is in this skill.
      options, see https://fusionauth.io/articles/oauth/oauth-token-storage.
    * Logout: `<instance URL>/oauth2/logout` ends the FusionAuth session but
      leaves refresh tokens valid. When the app holds a refresh token, first
-     revoke it: from the app's server, POST the token to
-     `<instance URL>/api/logout` as the `refreshToken` field. Then send the
-     browser to `<instance URL>/oauth2/logout`, with the `client_id` query
-     parameter and a `post_logout_redirect_uri` from the Application's
-     authorized redirect URLs.
+     revoke it: from the app's server, POST the JSON body
+     `{"refreshToken": "<token>"}` to `<instance URL>/api/logout`, with the
+     `Content-Type: application/json` header. FusionAuth rejects a
+     form-encoded body with a `400`. Then send the browser to
+     `<instance URL>/oauth2/logout`, with the `client_id` query parameter and
+     a `post_logout_redirect_uri` from the Application's authorized redirect
+     URLs. FusionAuth compares the whole URL, so `http://localhost:3000` and
+     `http://localhost:3000/` are different URLs. For the Local development
+     Application, use the URL without the trailing slash.
    * Sign-up: the Local development Application's login page links to a
      registration form. For another Application that needs sign-up, ask the
      user to set **Registration mode** to `Create registration` on the

@@ -49,13 +49,25 @@ configuration file.
    endpoint.
 
 5. Give the user the command for their client, with the instance URL and the
-   groups filled in. For Claude Code, ask the user to run the following
-   command in their own terminal, in the project folder. The command waits for
-   the user to paste the key and press Enter, and doesn't show the key:
+   groups filled in. Ask the user to run the command in their own terminal, in
+   the project folder. The command waits for the user to paste the key and
+   press Enter, and doesn't show the key.
+
+   For Claude Code:
 
    ```shell
    bash -c 'read -rs key && claude mcp add fusionauth-api -e API_KEY_APIKEYAUTH="$key" -e API_BASE_URL="<instance URL>" -e USE_TOOLS="<groups>" -- npx -y @fusionauth/mcp-api@1.0.1'
    ```
+
+   For Codex:
+
+   ```shell
+   bash -c 'read -rs key && codex mcp add fusionauth-api --env API_KEY_APIKEYAUTH="$key" --env API_BASE_URL="<instance URL>" --env USE_TOOLS="<groups>" -- npx -y @fusionauth/mcp-api@1.0.1'
+   ```
+
+   Claude Code adds the server to the current project. Codex adds the server
+   to every project, so tell a Codex user that the agent can reach the
+   instance from any project until they remove the server.
 
    Keep `bash -c`, because `read -rs` doesn't hide the key in every shell.
    Keep the version, so that `npx` doesn't run a newer release with the key.
@@ -73,7 +85,8 @@ configuration file.
 
 The server reads the instance, the key, and the groups once, when it starts.
 To change any of them, the user removes the server and connects again from
-step 3 of "Connect". For Claude Code, the user removes the server with
-`claude mcp remove fusionauth-api`, or with the name that they gave the
+step 3 of "Connect". To remove the server, the user runs
+`claude mcp remove fusionauth-api` for Claude Code, or
+`codex mcp remove fusionauth-api` for Codex, with the name that they gave the
 server. When the request needs a new group, check that the API key also has
 the endpoints and methods for that group.
